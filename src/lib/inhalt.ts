@@ -41,6 +41,7 @@ export const BILDER = {
   doppel: { src: "/bilder/bad/doppelwaschtisch.webp", alt: "Doppelwaschtisch mit großem Spiegel unter dem Fenster", fokus: "60% 55%" },
   wanne: { src: "/bilder/bad/badewanne-fenster.webp", alt: "Bad mit eingebauter Badewanne, gefliester Ablage und Fenster", fokus: "50% 60%" },
   dusche: { src: "/bilder/bad/dusche-marmoroptik.webp", alt: "Bodengleiche Dusche mit Wandfliesen in Marmoroptik und Regendusche", fokus: "50% 45%" },
+  duschwanne: { src: "/bilder/bad/dusche-weiss-fliesen.webp", alt: "Dusche mit flacher Duschwanne, weißen Wandfliesen und wandhängendem WC", fokus: "50% 60%" },
   wc: { src: "/bilder/bad/wc-wandhaengend.webp", alt: "Wandhängendes WC mit Betätigungsplatte vor hellen Fliesen", fokus: "50% 60%" },
   fliesen: { src: "/bilder/bad/fliesen-dusche-nische.webp", alt: "Großformatige Wandfliesen mit Mosaikband und beleuchteter Nische in der Dusche", fokus: "50% 50%" },
   waschtisch: { src: "/bilder/bad/waschtisch-montiert.webp", alt: "Montierter Waschtisch mit Unterschrank, Spiegel und Hochschrank", fokus: "50% 55%" },
@@ -139,12 +140,13 @@ export const LEISTUNGEN: { titel: string; text: string; bild: Bild }[] = [
 ];
 
 export const PRODUKTE: { titel: string; bild: Bild }[] = [
-  { titel: "Waschplätze", bild: BILDER.waschtisch },
+  { titel: "Waschplätze", bild: BILDER.warm },
   { titel: "Armaturen", bild: BILDER.armatur },
   { titel: "WC-Systeme", bild: BILDER.wc },
-  { titel: "Duschen", bild: BILDER.dusche },
+  /* nicht dasselbe Foto wie „Bodengleiche Dusche“ bei den Erweiterungen */
+  { titel: "Duschen", bild: BILDER.duschwanne },
   { titel: "Fliesen", bild: BILDER.fliesen },
-  { titel: "Badmöbel", bild: BILDER.doppel },
+  { titel: "Badmöbel", bild: BILDER.waschtisch },
 ];
 
 export const ABLAUF: { titel: string; text: string }[] = [
@@ -243,12 +245,14 @@ export const REPARATUR =
 
 /** Hintergrund des Monitors je Frage */
 export const HINTERGRUND: Record<Schritt, Bild> = {
-  umfang: BILDER.hero,
+  /* „Altes Bad raus“: zur ersten Frage das zurückgebaute Bad */
+  umfang: BILDER.rueckbau,
   groesse: BILDER.kompakt,
-  paket: BILDER.komfort,
+  /* nicht eines der drei Paketbilder, die darunter zur Wahl stehen */
+  paket: BILDER.fliesen,
   extras: BILDER.premium,
   grundriss: BILDER.warm,
   zeit: BILDER.doppel,
-  zusammenfassung: BILDER.hero,
-  anfrage: BILDER.hero,
+  zusammenfassung: BILDER.montage,
+  anfrage: BILDER.waschtisch,
 };

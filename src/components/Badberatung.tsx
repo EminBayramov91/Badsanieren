@@ -459,6 +459,14 @@ function Mikrofon({ className = "h-6 w-6" }: { className?: string }) {
   );
 }
 
+function Halt({ className = "h-5 w-5" }: { className?: string }) {
+  return (
+    <svg aria-hidden="true" className={className} fill="currentColor" viewBox="0 0 24 24">
+      <rect height="10" rx="1.5" width="10" x="7" y="7" />
+    </svg>
+  );
+}
+
 function Lautsprecher({ an }: { an: boolean }) {
   return (
     <svg aria-hidden="true" className="h-6 w-6" fill="none" viewBox="0 0 24 24">
@@ -492,17 +500,51 @@ function Welle({ spielt, className = "" }: { spielt: boolean; className?: string
   );
 }
 
-const PILLE =
-  "inline-flex min-h-12 items-center justify-between gap-3 rounded-xl border border-white/25 bg-white/10 px-4 text-left font-semibold text-white backdrop-blur-sm transition hover:border-tuerkis hover:bg-white/20 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-tuerkis";
+/** eine Antwort zum Antippen — groß genug für den Daumen */
+const WAHL =
+  "flex min-h-13 w-full items-center justify-between gap-3 rounded-fliese border-2 px-4 py-2 text-left font-semibold transition-colors focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-royal";
 
-const RAND =
-  "inline-flex min-h-12 items-center justify-center rounded-xl border border-white/30 px-5 font-semibold text-white transition hover:bg-white/10 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-tuerkis";
+const LEISE =
+  "inline-flex min-h-12 items-center gap-2 rounded-fliese border-2 border-linie bg-white px-4 font-semibold text-royal transition-colors hover:border-royal focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-royal";
 
 /* ===========================================================================
-   Der Monitor (SalesSlider_Referenz.png, LiveBeratung_Referenz.png)
+   Der Monitor
+
+   Aufbau nach den Referenzbildern des Pakets: Berater links, großes Bild
+   rechts, darunter Frage und zwei bis vier Antworten, unten Mikrofon, Ton,
+   Tastatur, Zurück und Fortschritt. Hell gehalten — der Bildschirm einer
+   Beratung am Tisch, nicht ein Fernseher.
 =========================================================================== */
 
 const HINTERGRUENDE: Bild[] = Array.from(new Map(Object.values(HINTERGRUND).map((b) => [b.src, b])).values());
+
+/** die eigentlichen Fragen — Zusammenfassung und Anfrage folgen danach */
+const FRAGEREIHE: Schritt[] = ["umfang", "groesse", "paket", "extras", "grundriss", "zeit"];
+
+const PROFIL: { s: Schritt; titel: string }[] = [
+  { s: "umfang", titel: "Umfang" },
+  { s: "groesse", titel: "Badgröße" },
+  { s: "paket", titel: "Badpaket" },
+  { s: "extras", titel: "Erweiterungen" },
+  { s: "grundriss", titel: "Raumaufteilung" },
+  { s: "zeit", titel: "Zeitraum" },
+];
+
+function profilWert(s: Schritt, p: Projekt): string {
+  if (s === "umfang") return p.umfang;
+  if (s === "groesse") return p.groesse;
+  if (s === "paket") return paketName(p.paket);
+  if (s === "extras") return p.extras.join(", ");
+  if (s === "grundriss") return p.grundriss === "Ja" ? "Ändern" : p.grundriss === "Nein" ? "Beibehalten" : p.grundriss;
+  if (s === "zeit") return p.zeit;
+  return "";
+}
+
+function standText(s: Schritt): string {
+  const i = FRAGEREIHE.indexOf(s);
+  if (i >= 0) return `Frage ${i + 1} von ${FRAGEREIHE.length}`;
+  return s === "zusammenfassung" ? "Ihr Projektprofil" : "Ihre Anfrage";
+}
 
 function Antworten({
   werte,
@@ -515,13 +557,13 @@ function Antworten({
 }) {
   const { projekt, setze, weiterNach } = useStand();
   return (
-    <div className="bs-frage-spaet grid gap-2 sm:grid-cols-2 lg:flex lg:flex-wrap">
+    <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
       {werte.map((w) => {
         const gewaehlt = projekt[feld] === w;
         return (
           <button
             aria-pressed={gewaehlt}
-            className={`${PILLE} ${gewaehlt ? "border-tuerkis bg-tuerkis/25" : ""}`}
+            className={`${WAHL} ${gewaehlt ? "border-tuerkis bg-tuerkis/10" : "border-linie bg-white hover:border-royal"}`}
             key={w}
             onClick={() => {
               const neu = { ...projekt, [feld]: w };
@@ -531,7 +573,7 @@ function Antworten({
             type="button"
           >
             {w}
-            {gewaehlt ? <Haken className="h-4 w-4 text-tuerkis" /> : <Pfeil className="h-4 w-4 opacity-70" />}
+            {gewaehlt ? <Haken className="h-5 w-5 text-tuerkis-text" /> : <Pfeil className="h-5 w-5 text-royal" />}
           </button>
         );
       })}
@@ -539,6 +581,7 @@ function Antworten({
   );
 }
 
+/** Auswahl mit Foto — auf dem Telefon quer (Bild links), sonst hoch */
 function Bildkarte({
   titel,
   text,
@@ -557,49 +600,29 @@ function Bildkarte({
   return (
     <button
       aria-pressed={gewaehlt}
-      className={`group relative isolate flex min-h-[118px] w-full items-end overflow-hidden rounded-2xl border-2 text-left text-white shadow-[0_10px_30px_rgb(0_0_0/0.25)] transition focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-tuerkis sm:min-h-[150px] lg:min-h-[176px] ${
-        gewaehlt ? "border-tuerkis" : "border-white/70 hover:border-tuerkis"
+      className={`group flex h-full w-full overflow-hidden rounded-fliese border-2 bg-white text-left transition-colors focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-royal sm:flex-col ${
+        gewaehlt ? "border-tuerkis" : "border-linie hover:border-royal"
       }`}
       onClick={onClick}
       type="button"
     >
-      <Foto bild={bild} className="-z-10 transition-transform duration-700 group-hover:scale-105" sizes="(min-width: 1024px) 300px, 50vw" />
-      <span aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-t from-nacht/90 via-nacht/30 to-transparent" />
-      <span className="flex w-full items-end justify-between gap-2 p-3 sm:p-4">
-        <span>
-          <span className="block text-base font-extrabold leading-tight sm:text-lg">{titel}</span>
-          {text && <span className="mt-0.5 block text-xs text-white/85 sm:text-[0.8rem]">{text}</span>}
-          {zusatz && <span className="mt-1 block text-xs font-bold text-aqua">{zusatz}</span>}
-        </span>
-        {gewaehlt ? (
-          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-tuerkis text-tinte">
+      <span className="relative block aspect-square w-28 shrink-0 sm:aspect-[4/3] sm:w-full">
+        <Foto bild={bild} sizes="(min-width: 1024px) 300px, (min-width: 640px) 33vw, 112px" />
+        {gewaehlt && (
+          <span className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-full bg-tuerkis text-tinte">
             <Haken />
           </span>
-        ) : (
-          <Pfeil className="h-6 w-6 shrink-0" />
         )}
       </span>
-    </button>
-  );
-}
-
-const FORTSCHRITT: Schritt[] = ["umfang", "groesse", "paket", "extras", "grundriss", "zeit", "anfrage"];
-
-function Fortschritt({ schritt }: { schritt: Schritt }) {
-  const stelle = schritt === "zusammenfassung" ? FORTSCHRITT.length - 1 : FORTSCHRITT.indexOf(schritt);
-  return (
-    <div aria-label={`Schritt ${stelle + 1} von ${FORTSCHRITT.length}`} className="flex items-center" role="img">
-      {FORTSCHRITT.map((s, i) => (
-        <span className="flex items-center" key={s}>
-          {i > 0 && <span className={`h-[3px] w-3 sm:w-5 ${i <= stelle ? "bg-tuerkis" : "bg-white/30"}`} />}
-          <span
-            className={`block rounded-full transition-all ${
-              i === stelle ? "h-4 w-4 bg-tuerkis ring-4 ring-tuerkis/25" : i < stelle ? "h-2.5 w-2.5 bg-tuerkis" : "h-2.5 w-2.5 bg-white/45"
-            }`}
-          />
+      <span className="flex flex-1 items-center justify-between gap-2 p-3 sm:items-start">
+        <span>
+          <span className="schmal block text-[1.35rem] text-royal">{titel}</span>
+          {text && <span className="mt-0.5 block text-sm leading-snug text-tinte/75">{text}</span>}
+          {zusatz && <span className="mt-1 block text-sm font-semibold text-tuerkis-text">{zusatz}</span>}
         </span>
-      ))}
-    </div>
+        {!gewaehlt && <Pfeil className="h-5 w-5 shrink-0 text-royal sm:mt-1" />}
+      </span>
+    </button>
   );
 }
 
@@ -617,6 +640,8 @@ export function Monitor() {
   const [antwort, setAntwort] = useState("");
   const frageId = useId();
   const aktiv = HINTERGRUND[schritt].src;
+  const stelle = FRAGEREIHE.indexOf(schritt);
+  const anteil = stelle >= 0 ? stelle / FRAGEREIHE.length : 1;
 
   /* getippte Antwort: nur, was eindeutig zu einer Auswahl passt */
   function tippeAntwort(text: string) {
@@ -663,347 +688,335 @@ export function Monitor() {
     return "Danke, ich habe Ihren Wunsch notiert. Wählen Sie bitte oben aus, was am besten passt.";
   }
 
+  const beraterStatus =
+    live === "an" ? (spielt ? "spricht gerade" : "hört zu – sprechen Sie einfach") : live === "verbindet" ? "verbindet …" : "KI-gestützt";
+
   return (
     <div className="mx-auto w-full max-w-[1320px]">
-      <section
-        aria-labelledby={frageId}
-        className="relative rounded-[26px] bg-gradient-to-b from-[#24324a] to-[#0f1828] p-[7px] shadow-[0_40px_80px_-30px_rgb(6_31_61/0.75),0_2px_0_rgb(255_255_255/0.08)_inset] sm:p-[10px]"
-      >
-        <div className="relative overflow-clip rounded-[18px] bg-nacht">
-          {/* Bild — auf dem Telefon über der Frage, ab Tablet hinter allem */}
-          <div className="relative aspect-[16/10] md:absolute md:inset-0 md:aspect-auto">
-            {HINTERGRUENDE.map((b) => (
-              <div aria-hidden={b.src !== aktiv} className="bs-bild absolute inset-0" data-aktiv={b.src === aktiv} key={b.src}>
-                <Foto bild={b} sizes="(min-width: 1320px) 1300px, 100vw" />
+      <section aria-labelledby={frageId} className="overflow-hidden rounded-fliese bg-white text-tinte">
+        {/* Kopfzeile mit Fortschritt */}
+        <div className="flex items-center justify-between gap-3 border-b border-linie px-4 py-2.5 sm:px-6">
+          <p className="flex items-baseline gap-3">
+            <span className="schmal text-[1.5rem] font-extrabold text-royal">
+              badsanieren<span className="text-tuerkis">.</span>
+            </span>
+            <span className="etikett hidden text-[0.8rem] text-tinte/60 sm:inline">Digitale Badberatung</span>
+          </p>
+          <p aria-live="polite" className="text-sm font-semibold text-tinte/75">
+            {standText(schritt)}
+          </p>
+        </div>
+        <div aria-hidden="true" className="h-1 bg-eis">
+          <div className="h-full bg-tuerkis transition-[width] duration-300" style={{ width: `${Math.max(anteil, 0.04) * 100}%` }} />
+        </div>
+
+        <div className="grid md:grid-cols-[250px_1fr] lg:grid-cols-[280px_1fr]">
+          {/* Berater und das wachsende Projektprofil */}
+          <aside className="border-b border-linie bg-eis p-4 md:border-b-0 md:border-r md:p-5">
+            <div className="flex items-center gap-3 md:block">
+              <figure className="relative h-14 w-14 shrink-0 overflow-hidden rounded-fliese md:aspect-square md:h-auto md:w-full">
+                <Image alt={BILDER.berater.alt} className="object-cover object-top" fill sizes="(min-width: 1024px) 240px, (min-width: 768px) 210px, 56px" src={BILDER.berater.src} />
+              </figure>
+              <div className="md:mt-3">
+                <p className="font-semibold leading-tight">Virtueller Badberater</p>
+                <p className="mt-0.5 flex items-center gap-1.5 text-sm text-tinte/70">
+                  {live !== "aus" && <span className="h-2 w-2 shrink-0 rounded-full bg-[#1f8f4e]" />}
+                  {beraterStatus}
+                </p>
               </div>
-            ))}
-            <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-nacht via-transparent to-nacht/30 md:from-nacht/95 md:via-nacht/35 md:to-nacht/25" />
-            <span aria-hidden="true" className="absolute inset-0 hidden bg-gradient-to-r from-nacht/60 via-transparent to-transparent md:block" />
-
-            <div className="absolute left-3 top-3 flex items-center gap-2 rounded-xl bg-white/95 px-3 py-2 shadow-lg sm:left-5 sm:top-5 sm:px-4">
-              <span className="text-lg font-extrabold leading-none tracking-tight text-royal sm:text-xl">
-                badsanieren<span className="text-tuerkis">.</span>
-              </span>
-              <span className="hidden border-l border-linie pl-2 text-[0.7rem] font-bold uppercase tracking-wider text-tinte/70 sm:inline">
-                Digitale Badberatung
-              </span>
             </div>
 
-            <div className="absolute bottom-3 left-3 flex items-center gap-2 rounded-full bg-nacht/75 py-1 pl-1 pr-3 backdrop-blur md:hidden">
-              <span className="relative h-10 w-10 overflow-hidden rounded-full border-2 border-white/80">
-                <Image alt="" className="object-cover object-top" fill sizes="40px" src={BILDER.berater.src} />
-              </span>
-              <span className="flex items-center gap-1.5 text-xs font-semibold text-white">
-                <span className="h-2 w-2 rounded-full bg-[#3ccf6e]" />
-                Virtueller Badberater (KI)
-              </span>
+            <div className="mt-5 hidden md:block">
+              <p className="etikett text-[0.8rem] text-tinte/60">Ihr Projektprofil</p>
+              <ol className="mt-2 space-y-1">
+                {PROFIL.map(({ s, titel }) => {
+                  const wert = profilWert(s, projekt);
+                  const jetzt = s === schritt && !reparatur;
+                  return (
+                    <li key={s}>
+                      <button
+                        aria-current={jetzt ? "step" : undefined}
+                        className={`flex min-h-11 w-full items-start gap-3 rounded-fliese px-2.5 py-1.5 text-left transition-colors focus-visible:outline-3 focus-visible:outline-royal disabled:cursor-default ${
+                          jetzt ? "bg-white ring-2 ring-royal" : wert ? "hover:bg-white" : ""
+                        }`}
+                        disabled={!wert || jetzt}
+                        onClick={() => weiter(s)}
+                        type="button"
+                      >
+                        <span
+                          className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${
+                            wert ? "border-tuerkis bg-tuerkis text-tinte" : jetzt ? "border-royal bg-white" : "border-linie bg-white"
+                          }`}
+                        >
+                          {wert && <Haken className="h-3 w-3" />}
+                        </span>
+                        <span className="min-w-0">
+                          <span className="block text-sm font-semibold leading-tight">{titel}</span>
+                          <span className={`block truncate text-sm ${wert ? "text-tinte/75" : "text-tinte/45"}`}>{wert || (jetzt ? "wird gerade gefragt" : "–")}</span>
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ol>
             </div>
-          </div>
+          </aside>
 
-          <div className="relative grid gap-5 px-4 pb-5 pt-4 md:min-h-[560px] md:grid-cols-[minmax(170px,20%)_1fr] md:items-end md:gap-8 md:px-8 md:pb-6 md:pt-[100px] lg:px-10">
-            <figure className="relative hidden overflow-hidden rounded-[22px] border-2 border-white/85 shadow-[0_18px_40px_rgb(0_0_0/0.35)] md:block md:aspect-[4/5]">
-              <Image alt={BILDER.berater.alt} className="object-cover object-top" fill sizes="260px" src={BILDER.berater.src} />
-              <figcaption className="absolute inset-x-2 bottom-2 flex items-center gap-2 rounded-xl bg-nacht/80 px-3 py-2 text-[0.78rem] font-semibold text-white backdrop-blur">
-                <span className="relative flex h-2.5 w-2.5">
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#3ccf6e] opacity-60 motion-reduce:animate-none" />
-                  <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-[#3ccf6e]" />
-                </span>
-                Virtueller Badberater (KI)
-              </figcaption>
-            </figure>
+          {/* Bild, Frage und Antworten */}
+          <div className="min-w-0">
+            <div className="relative aspect-[16/9] bg-eis md:aspect-[21/8]">
+              {HINTERGRUENDE.map((b) => (
+                <div aria-hidden={b.src !== aktiv} className="bs-bild absolute inset-0" data-aktiv={b.src === aktiv} key={b.src}>
+                  <Foto bild={b} sizes="(min-width: 1320px) 1000px, (min-width: 768px) 70vw, 100vw" />
+                </div>
+              ))}
+              <span className="absolute bottom-0 left-0 bg-nacht/85 px-2 py-1 text-xs text-white">Beispielbild aus einem RADEX-Projekt</span>
+            </div>
 
-            <div className="min-w-0" key={`${schritt}-${reparatur}`}>
-              <div className="bs-frage relative mb-4 max-w-[980px] rounded-2xl border border-white/20 bg-[#0c2a55]/85 px-4 py-3 shadow-[0_12px_30px_rgb(0_0_0/0.3)] backdrop-blur-md sm:px-6 sm:py-4">
-                <div className="flex items-center gap-4">
-                  <Welle className="hidden shrink-0 text-tuerkis sm:flex" spielt={spielt} />
-                  <span aria-hidden="true" className="hidden h-8 w-px bg-white/20 sm:block" />
-                  <h3 className="display text-[1.3rem] leading-snug text-white sm:text-[1.6rem] xl:text-[1.85rem]" id={frageId}>
+            <div className="bs-frage p-4 sm:p-6 lg:p-8" key={`${schritt}-${reparatur}`}>
+              <div className="flex items-start gap-4">
+                {(spielt || live === "an") && <Welle className="mt-3 hidden shrink-0 text-tuerkis-text sm:flex" spielt={spielt} />}
+                <div>
+                  <h3 className="schmal text-[1.95rem] text-royal sm:text-[2.35rem]" id={frageId}>
                     {reparatur ? "Wir sind auf umfassende Badsanierungen spezialisiert." : FRAGEN[schritt]}
                   </h3>
+                  <p className="mt-1.5 text-tinte/75">{reparatur ? REPARATUR : SAETZE[schritt]}</p>
                 </div>
-                <p className="mt-1.5 text-sm leading-relaxed text-white/85 sm:pl-[88px]">{reparatur ? REPARATUR : SAETZE[schritt]}</p>
-                <span aria-hidden="true" className="absolute -bottom-[9px] left-10 hidden h-4 w-4 rotate-45 border-b border-r border-white/20 bg-[#0c2a55]/85 md:block" />
               </div>
 
-              {reparatur && (
-                <div className="bs-frage-spaet flex flex-wrap gap-3">
-                  <button
-                    className={TUERKIS}
-                    onClick={() => {
-                      const neu = { ...projekt, umfang: "Komplettsanierung" };
-                      setze({ umfang: "Komplettsanierung" });
-                      weiterNach("umfang", neu);
-                    }}
-                    type="button"
-                  >
-                    Doch: Bad komplett erneuern <Pfeil />
-                  </button>
-                  <button className={RAND} onClick={() => setReparatur(false)} type="button">
-                    Zurück
-                  </button>
-                </div>
-              )}
-
-              {!reparatur && schritt === "umfang" && (
-                <div className="bs-frage-spaet grid gap-3 sm:grid-cols-3">
-                  <Bildkarte
-                    bild={BILDER.hero}
-                    gewaehlt={projekt.umfang === "Komplettsanierung"}
-                    onClick={() => {
-                      const neu = { ...projekt, umfang: "Komplettsanierung" };
-                      setze({ umfang: "Komplettsanierung" });
-                      weiterNach("umfang", neu);
-                    }}
-                    text="Altes Bad raus, neues Bad rein"
-                    titel="Komplettsanierung"
-                  />
-                  <Bildkarte bild={BILDER.armatur} gewaehlt={false} onClick={() => setReparatur(true)} text="Einzelne Teile tauschen" titel="Nur kleine Reparatur" />
-                  <Bildkarte
-                    bild={BILDER.warm}
-                    gewaehlt={projekt.umfang === "Noch unsicher"}
-                    onClick={() => {
-                      const neu = { ...projekt, umfang: "Noch unsicher" };
-                      setze({ umfang: "Noch unsicher" });
-                      weiterNach("umfang", neu);
-                    }}
-                    text="Wir beraten Sie gerne"
-                    titel="Noch unsicher"
-                  />
-                </div>
-              )}
-
-              {!reparatur && schritt === "groesse" && <Antworten feld="groesse" nach="groesse" werte={GROESSEN} />}
-
-              {!reparatur && schritt === "paket" && (
-                <div className="bs-frage-spaet">
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                    {PAKETE.map((p) => (
-                      <Bildkarte
-                        bild={p.bild}
-                        gewaehlt={projekt.paket === p.id}
-                        key={p.id}
-                        onClick={() => {
-                          const neu = { ...projekt, paket: p.id };
-                          setze({ paket: p.id });
-                          weiterNach("paket", neu);
-                        }}
-                        text={`${p.claim} ${p.groesse}`}
-                        titel={p.name}
-                        zusatz={preiszeile(p.preis)}
-                      />
-                    ))}
-                  </div>
-                  <button
-                    className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-white/85 underline underline-offset-4 hover:text-white"
-                    onClick={() => {
-                      setze({ paket: "" });
-                      weiterNach("paket");
-                    }}
-                    type="button"
-                  >
-                    Noch offen – weiter
-                  </button>
-                </div>
-              )}
-
-              {!reparatur && schritt === "extras" && (
-                <div className="bs-frage-spaet">
-                  <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4 lg:gap-3">
-                    {EXTRAS.map((e) => (
-                      <Bildkarte bild={e.bild} gewaehlt={projekt.extras.includes(e.label)} key={e.label} onClick={() => extraUmschalten(e.label)} text={e.text} titel={e.label} />
-                    ))}
-                  </div>
-                  <div className="mt-4 flex flex-wrap items-center gap-3">
-                    <button className={RAND} onClick={zurueck} type="button">
+              <div className="mt-5">
+                {reparatur && (
+                  <div className="flex flex-wrap gap-3">
+                    <button
+                      className={TUERKIS}
+                      onClick={() => {
+                        const neu = { ...projekt, umfang: "Komplettsanierung" };
+                        setze({ umfang: "Komplettsanierung" });
+                        weiterNach("umfang", neu);
+                      }}
+                      type="button"
+                    >
+                      Doch: Bad komplett erneuern <Pfeil />
+                    </button>
+                    <button className={LEISE} onClick={() => setReparatur(false)} type="button">
                       Zurück
                     </button>
-                    <button className={TUERKIS} onClick={() => weiterNach("extras")} type="button">
+                  </div>
+                )}
+
+                {!reparatur && schritt === "umfang" && (
+                  <div className="grid gap-3 sm:grid-cols-3">
+                    <Bildkarte
+                      bild={BILDER.hero}
+                      gewaehlt={projekt.umfang === "Komplettsanierung"}
+                      onClick={() => {
+                        const neu = { ...projekt, umfang: "Komplettsanierung" };
+                        setze({ umfang: "Komplettsanierung" });
+                        weiterNach("umfang", neu);
+                      }}
+                      text="Altes Bad raus, neues Bad rein"
+                      titel="Komplettsanierung"
+                    />
+                    <Bildkarte bild={BILDER.armatur} gewaehlt={false} onClick={() => setReparatur(true)} text="Einzelne Teile tauschen" titel="Nur kleine Reparatur" />
+                    <Bildkarte
+                      bild={BILDER.warm}
+                      gewaehlt={projekt.umfang === "Noch unsicher"}
+                      onClick={() => {
+                        const neu = { ...projekt, umfang: "Noch unsicher" };
+                        setze({ umfang: "Noch unsicher" });
+                        weiterNach("umfang", neu);
+                      }}
+                      text="Wir beraten Sie gerne"
+                      titel="Noch unsicher"
+                    />
+                  </div>
+                )}
+
+                {!reparatur && schritt === "groesse" && <Antworten feld="groesse" nach="groesse" werte={GROESSEN} />}
+
+                {!reparatur && schritt === "paket" && (
+                  <>
+                    <div className="grid gap-3 sm:grid-cols-3">
+                      {PAKETE.map((p) => (
+                        <Bildkarte
+                          bild={p.bild}
+                          gewaehlt={projekt.paket === p.id}
+                          key={p.id}
+                          onClick={() => {
+                            const neu = { ...projekt, paket: p.id };
+                            setze({ paket: p.id });
+                            weiterNach("paket", neu);
+                          }}
+                          text={`${p.claim} Beispielgröße ${p.groesse}`}
+                          titel={p.name}
+                          zusatz={preiszeile(p.preis)}
+                        />
+                      ))}
+                    </div>
+                    <button
+                      className="mt-3 inline-flex min-h-11 items-center gap-1 font-semibold text-royal underline underline-offset-4"
+                      onClick={() => {
+                        setze({ paket: "" });
+                        weiterNach("paket");
+                      }}
+                      type="button"
+                    >
+                      Noch offen – weiter <Pfeil className="h-4 w-4" />
+                    </button>
+                  </>
+                )}
+
+                {!reparatur && schritt === "extras" && (
+                  <>
+                    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                      {EXTRAS.map((e) => (
+                        <Bildkarte bild={e.bild} gewaehlt={projekt.extras.includes(e.label)} key={e.label} onClick={() => extraUmschalten(e.label)} text={e.text} titel={e.label} />
+                      ))}
+                    </div>
+                    <button className={`${TUERKIS} mt-4`} onClick={() => weiterNach("extras")} type="button">
                       {projekt.extras.length ? "Auswahl übernehmen" : "Weiter ohne Erweiterung"} <Pfeil />
                     </button>
-                  </div>
-                </div>
-              )}
+                  </>
+                )}
 
-              {!reparatur && schritt === "grundriss" && <Antworten feld="grundriss" nach="grundriss" werte={GRUNDRISSE} />}
-              {!reparatur && schritt === "zeit" && <Antworten feld="zeit" nach="zeit" werte={ZEITEN} />}
+                {!reparatur && schritt === "grundriss" && <Antworten feld="grundriss" nach="grundriss" werte={GRUNDRISSE} />}
+                {!reparatur && schritt === "zeit" && <Antworten feld="zeit" nach="zeit" werte={ZEITEN} />}
 
-              {!reparatur && schritt === "zusammenfassung" && (
-                <div className="bs-frage-spaet">
-                  <ul className="flex flex-wrap gap-2">
-                    {bausteine(projekt).map((b) => (
-                      <li className="flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1.5 text-sm font-semibold text-white backdrop-blur" key={b}>
-                        <Haken className="h-3.5 w-3.5 text-tuerkis" />
-                        {b}
-                      </li>
-                    ))}
-                  </ul>
-                  <div className="mt-5 flex flex-wrap items-center gap-3">
-                    <button className={RAND} onClick={zurueck} type="button">
-                      Zurück
-                    </button>
-                    <button className={TUERKIS} onClick={() => weiter("anfrage")} type="button">
+                {!reparatur && schritt === "zusammenfassung" && (
+                  <>
+                    <ul aria-label="Ihre Angaben" className="flex flex-wrap gap-2">
+                      {bausteine(projekt).map((b) => (
+                        <li className="flex items-center gap-1.5 rounded-fliese bg-eis px-3 py-1.5 text-sm font-semibold text-royal" key={b}>
+                          <Haken className="h-3.5 w-3.5 text-tuerkis-text" />
+                          {b}
+                        </li>
+                      ))}
+                    </ul>
+                    <button className={`${TUERKIS} mt-5`} onClick={() => weiter("anfrage")} type="button">
                       Festpreisangebot anfragen <Pfeil />
                     </button>
-                  </div>
-                </div>
-              )}
-
-              {!reparatur && schritt === "anfrage" && (
-                <div className="bs-frage-spaet">
-                  <Leadformular dunkel />
-                </div>
-              )}
-
-              {!reparatur && kannZurueck && ["groesse", "paket", "grundriss", "zeit"].includes(schritt) && (
-                <button className="mt-3 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-white/85 hover:text-white" onClick={zurueck} type="button">
-                  <Pfeil className="h-4 w-4 rotate-180" /> Zurück
-                </button>
-              )}
-            </div>
-          </div>
-
-          {/* untere Leiste */}
-          <div className="relative border-t border-white/10 bg-[#0a2448]/95 px-3 py-3 backdrop-blur sm:px-6">
-            <div className="flex items-center gap-3 sm:gap-5">
-              {live === "aus" ? (
-                TON_DA && <button
-                  aria-label={ton ? "Berater stumm schalten" : "Berater anhören"}
-                  aria-pressed={ton}
-                  className={`flex min-h-12 shrink-0 items-center gap-2 rounded-xl border px-3 text-white transition hover:bg-white/10 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-tuerkis ${
-                    ton ? "border-tuerkis bg-tuerkis/15" : "border-white/30"
-                  }`}
-                  onClick={tonUmschalten}
-                  type="button"
-                >
-                  <Lautsprecher an={ton} />
-                  <span aria-hidden="true" className="hidden text-sm font-semibold xl:inline">
-                    {ton ? "Ton aus" : "Berater anhören"}
-                  </span>
-                </button>
-              ) : (
-                <span className="flex min-h-12 shrink-0 items-center gap-2 rounded-xl border border-[#3ccf6e]/60 bg-[#3ccf6e]/10 px-3 text-sm font-semibold text-white">
-                  <span className="relative flex h-2.5 w-2.5">
-                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#3ccf6e] opacity-60 motion-reduce:animate-none" />
-                    <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-[#3ccf6e]" />
-                  </span>
-                  <span className="hidden sm:inline">{live === "verbindet" ? "Verbinde …" : spielt ? "Berater spricht" : "Berater hört zu"}</span>
-                </span>
-              )}
-              <div className="hidden sm:block">
-                <Fortschritt schritt={schritt} />
-              </div>
-              <span aria-hidden="true" className="hidden h-10 w-px bg-white/15 lg:block" />
-              {live === "aus" ? (
-                <button
-                  aria-expanded={panel}
-                  className="group ml-auto flex min-h-12 items-center gap-3 text-white sm:mx-auto"
-                  onClick={() => setPanel((p) => !p)}
-                  type="button"
-                >
-                  <span className="bs-puls flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-b from-tuerkis to-[#00988f] text-white shadow-[0_8px_24px_rgb(0_189_181/0.5)] transition group-hover:scale-105 sm:h-14 sm:w-14">
-                    <Mikrofon className="h-6 w-6 sm:h-7 sm:w-7" />
-                  </span>
-                  <span className="text-sm font-semibold sm:text-base">Sprechen statt klicken</span>
-                </button>
-              ) : (
-                <button className="group ml-auto flex min-h-12 items-center gap-3 text-white sm:mx-auto" onClick={liveBeenden} type="button">
-                  <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[#d9363e] text-white shadow-[0_8px_24px_rgb(217_54_62/0.45)] transition group-hover:scale-105 sm:h-14 sm:w-14">
-                    <svg aria-hidden="true" className="h-6 w-6" fill="currentColor" viewBox="0 0 24 24">
-                      <rect height="10" rx="2" width="10" x="7" y="7" />
-                    </svg>
-                  </span>
-                  <span className="text-sm font-semibold sm:text-base">Gespräch beenden</span>
-                </button>
-              )}
-              <Welle className="hidden text-white/70 lg:flex" spielt={spielt} />
-              <button
-                aria-expanded={tippen}
-                className="hidden min-h-12 shrink-0 items-center gap-2 rounded-xl border border-white/30 px-3 text-sm font-semibold text-white transition hover:bg-white/10 md:inline-flex"
-                onClick={() => setTippen((t) => !t)}
-                type="button"
-              >
-                <Tastatur /> Lieber tippen?
-              </button>
-            </div>
-            {liveFehler && (
-              <p className="mt-2 text-center text-sm font-semibold text-aqua" role="alert">
-                {liveFehler}
-              </p>
-            )}
-            <div className="mt-2 flex items-center justify-center gap-4 sm:hidden">
-              <Fortschritt schritt={schritt} />
-            </div>
-
-            {panel && live === "aus" && (
-              <div className="mx-auto mt-3 max-w-[780px] rounded-xl bg-white/10 p-3 sm:p-4">
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-                  <button
-                    className={`${TUERKIS} shrink-0 whitespace-nowrap`}
-                    onClick={() => {
-                      setPanel(false);
-                      liveStarten();
-                    }}
-                    type="button"
-                  >
-                    <Mikrofon className="h-5 w-5" /> Live-Gespräch starten
-                  </button>
-                  <p className="text-xs leading-relaxed text-white/85">
-                    Ihr Gesprächspartner ist ein KI-Berater. Für das Gespräch fragt Ihr Browser nach dem Mikrofon; Ihre Sprache wird dafür
-                    von ElevenLabs verarbeitet. Abschicken können nur Sie selbst. Mehr in den{" "}
-                    <a className="font-semibold underline underline-offset-2" href={DATENSCHUTZ} rel="noopener" target="_blank">
-                      Datenschutzhinweisen
-                    </a>
-                    .
-                  </p>
-                </div>
-                <button className="mt-3 text-sm font-semibold text-white/85 underline underline-offset-4 md:hidden" onClick={() => setTippen(true)} type="button">
-                  Lieber tippen?
-                </button>
-              </div>
-            )}
-
-            {(tippen || live === "an") && (
-              <form
-                className="mx-auto mt-3 max-w-[780px] rounded-xl bg-white/10 p-3"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  const text = eingabe.trim();
-                  if (!text) return;
-                  if (live === "an") {
-                    liveSchreiben(text);
-                    setAntwort("");
-                  } else {
-                    setAntwort(tippeAntwort(text));
-                  }
-                  setEingabe("");
-                }}
-              >
-                <label className="block text-sm font-semibold text-white" htmlFor={`${frageId}-eingabe`}>
-                  {live === "an" ? "Oder schreiben Sie dem Berater:" : "Ihre Antwort – zum Beispiel „Komplettbad, etwa 6 qm, Komfort“"}
-                </label>
-                <div className="mt-2 flex flex-col gap-2 sm:flex-row">
-                  <input
-                    className="min-h-12 flex-1 rounded-xl border border-white/30 bg-white px-4 text-tinte placeholder:text-tinte/50 focus-visible:outline-3 focus-visible:outline-tuerkis"
-                    id={`${frageId}-eingabe`}
-                    onChange={(e) => setEingabe(e.target.value)}
-                    placeholder="Ihre Antwort"
-                    value={eingabe}
-                  />
-                  <button className={TUERKIS} type="submit">
-                    Antwort übernehmen
-                  </button>
-                </div>
-                {antwort && (
-                  <p className="mt-2 text-sm text-aqua" role="status">
-                    {antwort}
-                  </p>
+                  </>
                 )}
-              </form>
-            )}
+
+                {!reparatur && schritt === "anfrage" && <Leadformular imBerater />}
+              </div>
+            </div>
           </div>
         </div>
+
+        {/* Bedienleiste: Ton, Mikrofon, Tastatur, Zurück */}
+        <div className="border-t border-linie bg-eis px-3 py-3 sm:px-6">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+            {TON_DA && live === "aus" && (
+              <button aria-label={ton ? "Berater stumm schalten" : "Berater anhören"} aria-pressed={ton} className={LEISE} onClick={tonUmschalten} type="button">
+                <Lautsprecher an={ton} />
+                <span className="hidden lg:inline">{ton ? "Ton aus" : "Berater anhören"}</span>
+              </button>
+            )}
+            {live === "aus" ? (
+              <button
+                aria-expanded={panel}
+                className="inline-flex min-h-12 items-center gap-3 rounded-fliese bg-royal py-1.5 pl-1.5 pr-5 font-semibold text-white transition-colors hover:bg-royal-tief focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-royal"
+                onClick={() => setPanel((p) => !p)}
+                type="button"
+              >
+                <span className="flex h-9 w-9 items-center justify-center rounded-[3px] bg-tuerkis text-tinte">
+                  <Mikrofon className="h-5 w-5" />
+                </span>
+                Sprechen statt klicken
+              </button>
+            ) : (
+              <button
+                className="inline-flex min-h-12 items-center gap-3 rounded-fliese bg-[#a61e27] py-1.5 pl-1.5 pr-5 font-semibold text-white transition-colors hover:bg-[#8a1820] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-royal"
+                onClick={liveBeenden}
+                type="button"
+              >
+                <span className="flex h-9 w-9 items-center justify-center rounded-[3px] bg-white/15">
+                  <Halt />
+                </span>
+                Gespräch beenden
+              </button>
+            )}
+            <button aria-expanded={tippen} className={LEISE} onClick={() => setTippen((t) => !t)} type="button">
+              <Tastatur /> Lieber tippen?
+            </button>
+            {kannZurueck && !reparatur && (
+              <button className="ml-auto inline-flex min-h-12 items-center gap-1 px-2 font-semibold text-royal hover:underline hover:underline-offset-4" onClick={zurueck} type="button">
+                <Pfeil className="h-4 w-4 rotate-180" /> Zurück
+              </button>
+            )}
+          </div>
+
+          {liveFehler && (
+            <p className="mt-2 text-sm font-semibold text-royal" role="alert">
+              {liveFehler}
+            </p>
+          )}
+
+          {panel && live === "aus" && (
+            <div className="mt-3 flex max-w-[860px] flex-col gap-3 rounded-fliese border border-linie bg-white p-3 sm:flex-row sm:items-center sm:p-4">
+              <button
+                className={`${TUERKIS} shrink-0 whitespace-nowrap`}
+                onClick={() => {
+                  setPanel(false);
+                  liveStarten();
+                }}
+                type="button"
+              >
+                <Mikrofon className="h-5 w-5" /> Live-Gespräch starten
+              </button>
+              <p className="text-sm leading-relaxed text-tinte/80">
+                Ihr Gesprächspartner ist ein KI-Berater. Für das Gespräch fragt Ihr Browser nach dem Mikrofon; Ihre Sprache wird dafür von ElevenLabs
+                verarbeitet. Abschicken können nur Sie selbst. Mehr in den{" "}
+                <a className="font-semibold text-royal underline underline-offset-2" href={DATENSCHUTZ} rel="noopener" target="_blank">
+                  Datenschutzhinweisen
+                </a>
+                .
+              </p>
+            </div>
+          )}
+
+          {(tippen || live === "an") && (
+            <form
+              className="mt-3 max-w-[860px] rounded-fliese border border-linie bg-white p-3 sm:p-4"
+              onSubmit={(e) => {
+                e.preventDefault();
+                const text = eingabe.trim();
+                if (!text) return;
+                if (live === "an") {
+                  liveSchreiben(text);
+                  setAntwort("");
+                } else {
+                  setAntwort(tippeAntwort(text));
+                }
+                setEingabe("");
+              }}
+            >
+              <label className="block text-sm font-semibold" htmlFor={`${frageId}-eingabe`}>
+                {live === "an" ? "Oder schreiben Sie dem Berater:" : "Ihre Antwort – zum Beispiel „Komplettbad, etwa 6 qm, Komfort“"}
+              </label>
+              <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+                <input
+                  className="min-h-12 flex-1 rounded-fliese border-2 border-[#aebccb] bg-white px-4 text-tinte placeholder:text-tinte/50 focus-visible:border-royal focus-visible:outline-none"
+                  id={`${frageId}-eingabe`}
+                  onChange={(e) => setEingabe(e.target.value)}
+                  placeholder="Ihre Antwort"
+                  value={eingabe}
+                />
+                <button className={TUERKIS} type="submit">
+                  Antwort übernehmen
+                </button>
+              </div>
+              {antwort && (
+                <p className="mt-2 text-sm font-semibold text-tuerkis-text" role="status">
+                  {antwort}
+                </p>
+              )}
+            </form>
+          )}
+        </div>
       </section>
-      <p className="mx-auto mt-3 max-w-[900px] text-center text-xs leading-relaxed text-white/70">
+      <p className="mx-auto mt-3 max-w-[900px] text-center text-sm leading-relaxed text-white/75">
         Der digitale Badberater ist KI-gestützt. Er nennt keine verbindlichen Preise oder Termine – Ihr Festpreisangebot erhalten Sie nach der
         technischen Prüfung vor Ort.
       </p>
@@ -1015,8 +1028,8 @@ export function Monitor() {
    Anfrage
 =========================================================================== */
 
-export function Leadformular({ dunkel = false, mitAuswahl = false }: { dunkel?: boolean; mitAuswahl?: boolean }) {
-  const { projekt, setze, kontakt, setzeKontakt, status, senden, zurueck } = useStand();
+export function Leadformular({ imBerater = false, mitAuswahl = false }: { imBerater?: boolean; mitAuswahl?: boolean }) {
+  const { projekt, setze, kontakt, setzeKontakt, status, senden } = useStand();
   const id = useId();
   const eigenerFehler = status.art === "fehler" && status.bogen === id;
   const fehler = eigenerFehler ? status.felder : {};
@@ -1024,19 +1037,17 @@ export function Leadformular({ dunkel = false, mitAuswahl = false }: { dunkel?: 
 
   if (status.art === "gesendet") {
     return (
-      <div className={`rounded-2xl p-5 ${dunkel ? "bg-white/10 text-white" : "border border-linie bg-eis text-tinte"}`} role="status">
-        <p className="text-lg font-extrabold">Vielen Dank – Ihre Anfrage ist bei uns eingegangen.</p>
-        <p className="mt-1 text-sm opacity-90">Wir melden uns telefonisch, um den Termin für die technische Prüfung vor Ort abzustimmen.</p>
+      <div className="rounded-fliese border-l-4 border-tuerkis bg-eis p-5 text-tinte" role="status">
+        <p className="schmal text-[1.6rem] text-royal">Vielen Dank – Ihre Anfrage ist bei uns eingegangen.</p>
+        <p className="mt-1">Wir melden uns telefonisch, um den Termin für die technische Prüfung vor Ort abzustimmen.</p>
       </div>
     );
   }
 
-  const feld = dunkel
-    ? "min-h-12 w-full rounded-xl border bg-white px-4 text-tinte focus-visible:outline-3 focus-visible:outline-tuerkis"
-    : "min-h-12 w-full rounded-xl border bg-white px-4 text-tinte focus-visible:outline-3 focus-visible:outline-royal";
-  const rand = (f: Feld) => (fehler[f] ? "border-[#d9363e] ring-2 ring-[#d9363e]/30" : dunkel ? "border-white/40" : "border-[#aebccb]");
-  const label = `mb-1 block text-sm font-bold ${dunkel ? "text-white" : "text-tinte"}`;
-  const meldung = `mt-1 text-sm font-semibold ${dunkel ? "text-aqua" : "text-[#b4232b]"}`;
+  const feld = "min-h-12 w-full rounded-fliese border-2 bg-white px-4 text-tinte focus-visible:border-royal focus-visible:outline-none";
+  const rand = (f: Feld) => (fehler[f] ? "border-[#b4232b]" : "border-[#aebccb]");
+  const label = "mb-1 block text-sm font-semibold";
+  const meldung = "mt-1 text-sm font-semibold text-[#b4232b]";
 
   return (
     <form
@@ -1081,16 +1092,16 @@ export function Leadformular({ dunkel = false, mitAuswahl = false }: { dunkel?: 
       {mitAuswahl && zusammen.length > 0 && (
         <ul aria-label="Ihre Auswahl" className="mb-4 flex flex-wrap gap-2">
           {zusammen.map((b) => (
-            <li className="flex items-center gap-1.5 rounded-full bg-eis px-3 py-1.5 text-sm font-semibold text-royal" key={b}>
-              <Haken className="h-3.5 w-3.5 text-tuerkis" />
+            <li className="flex items-center gap-1.5 rounded-fliese bg-eis px-3 py-1.5 text-sm font-semibold text-royal" key={b}>
+              <Haken className="h-3.5 w-3.5 text-tuerkis-text" />
               {b}
             </li>
           ))}
         </ul>
       )}
 
-      <div className={`grid gap-3 ${dunkel ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
-        <div className={dunkel ? "" : "sm:col-span-2"}>
+      <div className={`grid gap-3 ${imBerater ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
+        <div className={imBerater ? "" : "sm:col-span-2"}>
           <label className={label} htmlFor={`${id}-telefon`}>
             Telefonnummer *
           </label>
@@ -1159,18 +1170,18 @@ export function Leadformular({ dunkel = false, mitAuswahl = false }: { dunkel?: 
         <input autoComplete="off" id={`${id}-web`} onChange={(e) => setzeKontakt({ fangfeld: e.target.value })} tabIndex={-1} value={kontakt.fangfeld} />
       </div>
 
-      <label className={`mt-4 flex items-start gap-3 text-sm leading-relaxed ${dunkel ? "text-white/90" : "text-tinte/85"}`}>
+      <label className="mt-4 flex items-start gap-3 text-sm leading-relaxed text-tinte/85">
         <input
           aria-describedby={fehler.datenschutz ? `${id}-ds-f` : undefined}
           aria-invalid={Boolean(fehler.datenschutz)}
           checked={kontakt.datenschutz}
-          className="mt-0.5 h-5 w-5 shrink-0 accent-tuerkis"
+          className="mt-0.5 h-5 w-5 shrink-0 accent-royal"
           onChange={(e) => setzeKontakt({ datenschutz: e.target.checked })}
           type="checkbox"
         />
         <span>
           Ich habe die{" "}
-          <a className="font-bold underline underline-offset-2" href={DATENSCHUTZ} rel="noopener" target="_blank">
+          <a className="font-semibold text-royal underline underline-offset-2" href={DATENSCHUTZ} rel="noopener" target="_blank">
             Datenschutzhinweise
           </a>{" "}
           gelesen und bin einverstanden, dass meine Angaben zur Bearbeitung meiner Anfrage verwendet werden.
@@ -1183,22 +1194,15 @@ export function Leadformular({ dunkel = false, mitAuswahl = false }: { dunkel?: 
       )}
 
       {eigenerFehler && (
-        <p className={`mt-3 rounded-xl px-4 py-3 text-sm font-semibold ${dunkel ? "bg-white/10 text-aqua" : "bg-[#fdecec] text-[#9b1c24]"}`} role="alert">
+        <p className="mt-3 border-l-4 border-[#b4232b] bg-[#fdecec] px-4 py-3 text-sm font-semibold text-[#8a1820]" role="alert">
           {status.meldung}
         </p>
       )}
 
-      <div className="mt-4 flex flex-wrap items-center gap-3">
-        {dunkel && (
-          <button className={RAND} onClick={zurueck} type="button">
-            Zurück
-          </button>
-        )}
-        <button className={TUERKIS} disabled={status.art === "sendet"} type="submit">
-          {status.art === "sendet" ? "Wird gesendet …" : "Mein Festpreisangebot anfragen"} <Pfeil />
-        </button>
-      </div>
-      <p className={`mt-2 text-xs ${dunkel ? "text-white/75" : "text-tinte/70"}`}>
+      <button className={`${TUERKIS} mt-4 w-full sm:w-auto`} disabled={status.art === "sendet"} type="submit">
+        {status.art === "sendet" ? "Wird gesendet …" : "Mein Festpreisangebot anfragen"} <Pfeil />
+      </button>
+      <p className="mt-2 text-sm text-tinte/70">
         Kostenlos · Unverbindlich · Keine Kaufverpflichtung ·{" "}
         <a className="underline underline-offset-2" href={TELEFON_LINK}>
           oder anrufen: {TELEFON}
@@ -1216,37 +1220,29 @@ export function Leadformular({ dunkel = false, mitAuswahl = false }: { dunkel?: 
 export function HeroSprechen() {
   const { live, liveStarten, liveBeenden, spielt } = useStand();
   return (
-    <div className="flex items-center gap-3 rounded-2xl border border-white/20 bg-white/10 p-2 pr-4 backdrop-blur-md">
-      <span className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl border-2 border-white/80">
-        <Image alt="" className="object-cover object-top" fill sizes="56px" src={BILDER.berater.src} />
+    <button
+      aria-label={live === "aus" ? "Sprachberatung starten – digitaler Badberater (KI)" : "Gespräch beenden"}
+      className="inline-flex min-h-14 items-center gap-3 rounded-fliese border-2 border-white/60 py-1.5 pl-1.5 pr-4 text-left text-white transition-colors hover:border-white hover:bg-white/10 focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-aqua"
+      onClick={() => {
+        document.getElementById("beratung")?.scrollIntoView({ behavior: "smooth", block: "start" });
+        if (live === "aus") liveStarten();
+        else liveBeenden();
+      }}
+      type="button"
+    >
+      <span className="relative h-11 w-11 shrink-0 overflow-hidden rounded-[3px]">
+        <Image alt="" className="object-cover object-top" fill sizes="44px" src={BILDER.berater.src} />
       </span>
-      <span className="min-w-0 flex-1">
-        <span className="block text-sm font-extrabold text-white">Digitaler Badberater</span>
-        <span className="block text-xs leading-snug text-white/80">
-          {live === "an" ? (spielt ? "Spricht gerade …" : "Hört zu – sprechen Sie einfach") : "KI-gestützt · Ihr Browser fragt nach dem Mikrofon"}
+      <span className="min-w-0">
+        <span className="block font-semibold leading-tight">{live === "aus" ? "Lieber sprechen?" : "Gespräch beenden"}</span>
+        <span className="block text-sm leading-tight text-white/80">
+          {live === "aus" ? "Digitaler Badberater (KI)" : spielt ? "Berater spricht …" : "Berater hört zu"}
         </span>
       </span>
-      <button
-        aria-label={live === "aus" ? "Sprachberatung starten" : "Gespräch beenden"}
-        className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-white transition hover:scale-105 focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-aqua ${
-          live === "aus" ? "bs-puls bg-tuerkis" : "bg-[#d9363e]"
-        }`}
-        onClick={() => {
-          document.getElementById("beratung")?.scrollIntoView({ behavior: "smooth", block: "start" });
-          if (live === "aus") liveStarten();
-          else liveBeenden();
-        }}
-        type="button"
-      >
-        {live === "aus" ? (
-          <Mikrofon className="h-6 w-6" />
-        ) : (
-          <svg aria-hidden="true" className="h-5 w-5" fill="currentColor" viewBox="0 0 24 24">
-            <rect height="10" rx="2" width="10" x="7" y="7" />
-          </svg>
-        )}
-      </button>
-    </div>
+      <span className={`ml-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-[3px] ${live === "aus" ? "bg-tuerkis text-tinte" : "bg-[#a61e27] text-white"}`}>
+        {live === "aus" ? <Mikrofon className="h-5 w-5" /> : <Halt />}
+      </span>
+    </button>
   );
 }
 
@@ -1257,48 +1253,38 @@ export function Paketkarten() {
       {PAKETE.map((p) => {
         const gewaehlt = projekt.paket === p.id;
         return (
-          <article
-            className={`relative flex flex-col overflow-hidden rounded-3xl border bg-white shadow-[0_24px_50px_-30px_rgb(8_46_83/0.45)] transition ${
-              gewaehlt ? "border-tuerkis ring-4 ring-tuerkis/30" : "border-linie"
-            }`}
-            id={`paket-${p.id}`}
-            key={p.id}
-          >
+          <article className={`flex flex-col overflow-hidden rounded-fliese border-2 bg-white transition-colors ${gewaehlt ? "border-tuerkis" : "border-linie"}`} id={`paket-${p.id}`} key={p.id}>
             <div className="relative aspect-[3/2]">
               <Foto bild={p.bild} sizes="(min-width: 768px) 420px, 100vw" />
-              <span className="absolute bottom-3 left-3 rounded-md bg-nacht/70 px-2 py-1 text-[0.7rem] font-semibold text-white backdrop-blur">
-                Beispielbild aus einem RADEX-Projekt
-              </span>
+              <span className="absolute bottom-0 left-0 bg-nacht/85 px-2 py-1 text-xs text-white">Beispielbild aus einem RADEX-Projekt</span>
             </div>
-            <div className="flex flex-1 flex-col p-6 sm:p-7">
+            <div className="flex flex-1 flex-col p-5 sm:p-6">
               <div className="flex items-baseline justify-between gap-3">
-                <h3 className="display text-2xl text-royal">{p.name}</h3>
-                <span className="text-sm font-bold text-tinte/70">Beispielgröße {p.groesse}</span>
+                <h3 className="schmal text-[2.3rem] text-royal">{p.name}</h3>
+                <span className="text-sm font-semibold text-tinte/70">Beispielgröße {p.groesse}</span>
               </div>
               <p className="mt-1 font-semibold">{p.claim}</p>
-              <div className="mt-5 border-y border-linie py-4">
-                {!PREISE_FREIGEGEBEN && <span className="block text-xs font-bold uppercase tracking-wider text-tinte/60">Beispielpreis ab</span>}
-                <span className="display block text-[2.4rem] leading-none text-royal">{euro(p.preis)}</span>
+
+              <div className="mt-5 border-t-2 border-royal pt-4">
+                {!PREISE_FREIGEGEBEN && <span className="etikett block text-[0.8rem] text-tinte/60">Beispielpreis ab</span>}
+                <span className="schmal block text-[3.1rem] font-extrabold leading-none text-royal">{euro(p.preis)}</span>
               </div>
-              <ul className="mt-5 space-y-2.5">
+
+              <ul className="mt-5 divide-y divide-linie border-y border-linie">
                 {p.ausstattung.map((a) => (
-                  <li className="flex items-start gap-2.5" key={a}>
-                    <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-tuerkis/15 text-[#00857f]">
-                      <Haken className="h-3.5 w-3.5" />
-                    </span>
+                  <li className="flex items-start gap-2.5 py-2.5" key={a}>
+                    <Haken className="mt-1 h-4 w-4 shrink-0 text-tuerkis-text" />
                     {a}
                   </li>
                 ))}
-                <li className="flex items-start gap-2.5 text-sm text-tinte/80">
-                  <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-tuerkis/15 text-[#00857f]">
-                    <Haken className="h-3.5 w-3.5" />
-                  </span>
-                  Erforderliche Sanitär- und Elektroarbeiten nach Prüfung im Festpreis
-                </li>
               </ul>
-              <button className={`${TUERKIS} mt-7 w-full`} onClick={() => paketWaehlen(p.id)} type="button">
-                {gewaehlt ? "Ausgewählt – weiter im Berater" : p.knopf} <Pfeil />
-              </button>
+              <p className="mt-3 text-sm leading-relaxed text-tinte/75">Erforderliche Sanitär- und Elektroarbeiten nach Prüfung im Festpreis.</p>
+
+              <div className="mt-auto pt-6">
+                <button className={`${TUERKIS} w-full`} onClick={() => paketWaehlen(p.id)} type="button">
+                  {gewaehlt ? "Ausgewählt – weiter im Berater" : p.knopf} <Pfeil />
+                </button>
+              </div>
             </div>
           </article>
         );
@@ -1310,33 +1296,32 @@ export function Paketkarten() {
 export function Erweiterungen() {
   const { projekt, extraUmschalten } = useStand();
   return (
-    <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
       {EXTRAS.map((e) => {
         const gewaehlt = projekt.extras.includes(e.label);
         return (
           <button
             aria-pressed={gewaehlt}
-            className={`group overflow-hidden rounded-2xl border-2 bg-white text-left shadow-[0_18px_40px_-28px_rgb(8_46_83/0.5)] transition focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-royal ${
-              gewaehlt ? "border-tuerkis" : "border-transparent hover:border-tuerkis/60"
+            className={`flex flex-col overflow-hidden rounded-fliese border-2 bg-white text-left transition-colors focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-royal ${
+              gewaehlt ? "border-tuerkis" : "border-linie hover:border-royal"
             }`}
             key={e.label}
             onClick={() => extraUmschalten(e.label)}
             type="button"
           >
-            <span className="relative block aspect-[4/3]">
-              <Foto bild={e.bild} className="transition-transform duration-700 group-hover:scale-105" sizes="(min-width: 1024px) 300px, 50vw" />
+            <span className="relative block aspect-[4/3] w-full">
+              <Foto bild={e.bild} sizes="(min-width: 1024px) 300px, (min-width: 640px) 50vw, 100vw" />
             </span>
-            <span className="flex items-start justify-between gap-2 p-4">
-              <span>
-                <span className="block font-extrabold leading-tight">{e.label}</span>
-                <span className="mt-1 block text-sm text-tinte/75">{e.text}</span>
-              </span>
-              <span
-                className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 ${
-                  gewaehlt ? "border-tuerkis bg-tuerkis text-tinte" : "border-linie text-transparent"
-                }`}
-              >
-                <Haken />
+            <span className="flex flex-1 flex-col p-4">
+              <span className="schmal text-[1.5rem] text-royal">{e.label}</span>
+              <span className="mt-0.5 text-tinte/75">{e.text}</span>
+              <span className={`mt-auto inline-flex items-center gap-2 pt-3 font-semibold ${gewaehlt ? "text-tuerkis-text" : "text-royal"}`}>
+                <span
+                  className={`flex h-5 w-5 items-center justify-center rounded-[3px] border-2 ${gewaehlt ? "border-tuerkis bg-tuerkis text-tinte" : "border-royal bg-white"}`}
+                >
+                  {gewaehlt && <Haken className="h-3 w-3" />}
+                </span>
+                {gewaehlt ? "Hinzugefügt" : "Hinzufügen"}
               </span>
             </span>
           </button>

@@ -4,18 +4,29 @@
    BADSANIEREN — Farben aus der Entwickleranweisung
    royal blue #103C91, turquoise #00BDB5, pale aqua #8DECE4, white,
    pale blue #EDF5FA, dark text #082E53. Kein Lime, kein Orange.
+
+   Formsprache: flach wie eine geflieste Wand. Kleine Radien, Linien statt
+   Schatten, keine Verläufe, kein Glas. Die Fuge (weiße 3-px-Lücke zwischen
+   Fotos) ist das einzige wiederkehrende Bild aus dem Bad selbst.
 --------------------------------------------------------------------------- */
 
 @theme {
   --color-royal: #103c91;
+  --color-royal-tief: #0b2c6c;
   --color-tuerkis: #00bdb5;
+  /* Türkis als Schrift auf Weiß erreicht nur 2,3:1 — für Text und Linien
+     auf hellem Grund diese dunklere Stufe (4,8:1 auf Weiß) */
+  --color-tuerkis-text: #00756f;
   --color-aqua: #8dece4;
   --color-eis: #edf5fa;
   --color-tinte: #082e53;
   --color-nacht: #061f3d;
-  --color-linie: #d6e2ec;
+  --color-linie: #cfdce8;
 
-  --font-sans: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-barlow), ui-sans-serif, system-ui, sans-serif;
+  --font-schmal: var(--font-barlow-schmal), var(--font-barlow), ui-sans-serif, sans-serif;
+
+  --radius-fliese: 4px;
 }
 
 html {
@@ -33,25 +44,30 @@ body {
   color: var(--color-tinte);
   background: #fff;
   font-family: var(--font-sans);
-  font-feature-settings: "ss01";
+  font-size: 1.0625rem;
+  line-height: 1.6;
   text-rendering: optimizeLegibility;
 }
 
-.display {
-  font-weight: 800;
-  letter-spacing: -0.025em;
+/* Aussagen, Preise, Überschriften */
+.schmal {
+  font-family: var(--font-schmal);
+  font-weight: 700;
+  letter-spacing: -0.005em;
+  line-height: 1.02;
 }
 
-.eyebrow {
-  font-size: 0.75rem;
-  font-weight: 800;
-  letter-spacing: 0.14em;
+.etikett {
+  font-family: var(--font-schmal);
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
 /* Sprungziele unter der festen Kopfzeile */
 [id] {
-  scroll-margin-top: 96px;
+  scroll-margin-top: 88px;
 }
 
 details > summary {
@@ -61,33 +77,16 @@ details > summary::-webkit-details-marker {
   display: none;
 }
 
-/* ------------------------- Bewegung des Monitors ------------------------- */
-
-.bs-bild {
-  opacity: 0;
-  transform: scale(1);
-  transition:
-    opacity 1.1s ease,
-    transform 16s linear;
-}
-
-.bs-bild[data-aktiv="true"] {
-  opacity: 1;
-  transform: scale(1.06);
-}
+/* ------------------------- Der Berater ------------------------- */
 
 .bs-frage {
-  animation: bs-ein 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) both;
-}
-
-.bs-frage-spaet {
-  animation: bs-ein 0.55s 0.12s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation: bs-ein 0.35s ease-out both;
 }
 
 @keyframes bs-ein {
   from {
     opacity: 0;
-    transform: translateY(14px);
+    transform: translateY(6px);
   }
   to {
     opacity: 1;
@@ -95,12 +94,21 @@ details > summary::-webkit-details-marker {
   }
 }
 
+.bs-bild {
+  opacity: 0;
+  transition: opacity 0.45s ease;
+}
+
+.bs-bild[data-aktiv="true"] {
+  opacity: 1;
+}
+
 .bs-welle span {
   display: block;
   width: 3px;
-  border-radius: 2px;
+  border-radius: 1px;
   background: currentColor;
-  transform: scaleY(0.45);
+  transform: scaleY(0.4);
 }
 
 .bs-welle[data-spielt="true"] span {
@@ -118,39 +126,19 @@ details > summary::-webkit-details-marker {
 @keyframes bs-welle {
   0%,
   100% {
-    transform: scaleY(0.45);
+    transform: scaleY(0.4);
   }
   50% {
     transform: scaleY(1);
   }
 }
 
-.bs-puls {
-  animation: bs-puls 2.4s ease-out infinite;
-}
-
-@keyframes bs-puls {
-  0% {
-    box-shadow: 0 0 0 0 rgb(0 189 181 / 0.55);
-  }
-  70% {
-    box-shadow: 0 0 0 16px rgb(0 189 181 / 0);
-  }
-  100% {
-    box-shadow: 0 0 0 0 rgb(0 189 181 / 0);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .bs-bild,
-  .bs-bild[data-aktiv="true"] {
-    transform: none;
-    transition: opacity 0.3s ease;
+  .bs-bild {
+    transition: none;
   }
   .bs-frage,
-  .bs-frage-spaet,
-  .bs-welle[data-spielt="true"] span,
-  .bs-puls {
+  .bs-welle[data-spielt="true"] span {
     animation: none;
   }
 }

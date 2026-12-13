@@ -5,7 +5,11 @@ import type { Bild } from "@/lib/inhalt";
 /* Kleine Bausteine ohne Zustand — auf dem Server wie im Berater nutzbar */
 
 export const TUERKIS =
-  "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-tuerkis px-6 font-extrabold text-tinte shadow-[0_10px_24px_-8px_rgb(0_189_181/0.7)] transition hover:bg-aqua focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-royal disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex min-h-12 items-center justify-center gap-2 rounded-fliese bg-tuerkis px-6 text-[1.05rem] font-bold text-tinte transition-colors hover:bg-aqua focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-royal disabled:cursor-not-allowed disabled:opacity-50";
+
+/** zweite Aktion auf hellem Grund */
+export const KONTUR =
+  "inline-flex min-h-12 items-center justify-center gap-2 rounded-fliese border-2 border-royal px-5 font-bold text-royal transition-colors hover:bg-eis focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-royal";
 
 export function Pfeil({ className = "h-5 w-5" }: { className?: string }) {
   return (
