@@ -64,13 +64,6 @@ export default function Startseite() {
   const ab = 9999;
   return (
     <Projektstand>
-      {!PREISE_FREIGEGEBEN && (
-        <div className="bg-eis px-4 py-1.5 text-center text-xs font-medium text-tinte/80">
-          Vorschau · Beispielpreise noch nicht freigegeben · Fotos aus RADEX-Projekten
-        </div>
-      )}
-      <div className="bg-royal-tief px-4 py-1.5 text-center text-sm font-medium text-white/90">Komplettbadsanierung in Frankfurt und im Rhein-Main-Gebiet</div>
-
       <header className="sticky top-0 z-40 border-b border-linie bg-white">
         <div className={`${RAHMEN} flex h-[72px] items-center justify-between gap-4`}>
           <a aria-label="badsanieren. – zum Seitenanfang" className="flex flex-col" href="#inhalt">
@@ -153,7 +146,8 @@ export default function Startseite() {
 
         <div className="border-b border-linie bg-white">
           <ul className={`${RAHMEN} flex flex-wrap items-center justify-center gap-x-10 gap-y-2 py-4 font-semibold sm:justify-between lg:justify-center lg:gap-x-20`}>
-            {["Alle Gewerke", "Festpreis nach Prüfung", "Ein Ansprechpartner"].map((t) => (
+            {/* Region aus der früheren Leiste über dem Header (Vorlage: „Komplettbadsanierung in Frankfurt und im Rhein-Main-Gebiet“) */}
+            {["Frankfurt und Rhein-Main-Gebiet", "Alle Gewerke", "Festpreis nach Prüfung", "Ein Ansprechpartner"].map((t) => (
               <li className="flex items-center gap-2.5" key={t}>
                 <span className="flex h-6 w-6 items-center justify-center rounded-full bg-tuerkis text-tinte">
                   <Haken className="h-3.5 w-3.5" />
@@ -386,6 +380,7 @@ export default function Startseite() {
               <Wortmarke hell />
             </div>
             <p className="mt-1 text-white/80">Ein Angebot der RADEX Objektmanagement GmbH</p>
+            {!PREISE_FREIGEGEBEN && <p className="mt-4 text-sm text-white/65">Vorschau · Beispielpreise noch nicht freigegeben · Fotos aus RADEX-Projekten</p>}
           </div>
           <div>
             <a className="ziffern inline-flex min-h-11 items-center gap-2 text-[1.5rem] font-bold tracking-[-0.02em] text-aqua" href={TELEFON_LINK}>
