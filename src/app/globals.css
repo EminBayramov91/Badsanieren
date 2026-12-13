@@ -55,6 +55,16 @@ body {
   text-rendering: optimizeLegibility;
 }
 
+/* Tailwind 4 setzt Knöpfe auf den Standardzeiger zurück — alles Anklickbare
+   bekommt die Hand */
+button:not(:disabled),
+[role="button"],
+summary,
+select,
+label:has(input[type="checkbox"]) {
+  cursor: pointer;
+}
+
 /* Aussagen, Preise, Überschriften — eng gesetzt, lange deutsche Wörter
    dürfen getrennt werden */
 .kopf {

@@ -1270,7 +1270,7 @@ export function Paketkarten() {
                 <span className="rounded-full bg-eis px-3 py-1 text-sm font-semibold text-royal">Beispielgröße {p.groesse}</span>
               </div>
               {/* zwei Zeilen Platz, damit die Preise der drei Karten auf einer Höhe stehen */}
-              <p className="mt-1 text-leise md:min-h-[3.2rem]">{p.claim}</p>
+              <p className="mt-1 text-leise md:min-h-[3.2em]">{p.claim}</p>
 
               <div className="mt-5">
                 {!PREISE_FREIGEGEBEN && <span className="block text-sm font-medium text-leise">Beispielpreis ab</span>}
