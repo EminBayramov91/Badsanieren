@@ -1254,7 +1254,7 @@ export function Paketkarten() {
   const { projekt, paketWaehlen } = useStand();
   return (
     <div className="grid gap-6 md:grid-cols-3">
-      {PAKETE.map((p, i) => {
+      {PAKETE.map((p) => {
         const gewaehlt = projekt.paket === p.id;
         return (
           <article
@@ -1264,11 +1264,6 @@ export function Paketkarten() {
             id={`paket-${p.id}`}
             key={p.id}
           >
-            {i === 1 && (
-              <span className="absolute right-4 top-4 z-10 rounded-full bg-royal px-3 py-1 text-xs font-extrabold uppercase tracking-wider text-white">
-                Beliebt
-              </span>
-            )}
             <div className="relative aspect-[3/2]">
               <Foto bild={p.bild} sizes="(min-width: 768px) 420px, 100vw" />
               <span className="absolute bottom-3 left-3 rounded-md bg-nacht/70 px-2 py-1 text-[0.7rem] font-semibold text-white backdrop-blur">
