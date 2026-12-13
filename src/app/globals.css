@@ -5,9 +5,9 @@
    royal blue #103C91, turquoise #00BDB5, pale aqua #8DECE4, white,
    pale blue #EDF5FA, dark text #082E53. Kein Lime, kein Orange.
 
-   Formsprache: flach wie eine geflieste Wand. Kleine Radien, Linien statt
-   Schatten, keine Verläufe, kein Glas. Die Fuge (weiße 3-px-Lücke zwischen
-   Fotos) ist das einzige wiederkehrende Bild aus dem Bad selbst.
+   Formsprache: ruhig und zeitgemäß. Weiche, aber nicht runde Ecken (14 px),
+   klare Flächen, keine Verläufe, kein Glas, keine leuchtenden Schatten.
+   Tiefe nur durch einen sehr leisen Schatten an Karten.
 --------------------------------------------------------------------------- */
 
 @theme {
@@ -21,12 +21,18 @@
   --color-eis: #edf5fa;
   --color-tinte: #082e53;
   --color-nacht: #061f3d;
-  --color-linie: #cfdce8;
+  --color-linie: #d5e1ec;
+  /* Hilfstext auf Weiß und auf Eis — mindestens 4,8:1 */
+  --color-leise: #4d6580;
 
-  --font-sans: var(--font-barlow), ui-sans-serif, system-ui, sans-serif;
-  --font-schmal: var(--font-barlow-schmal), var(--font-barlow), ui-sans-serif, sans-serif;
+  --font-sans: var(--font-schibsted), ui-sans-serif, system-ui, sans-serif;
 
-  --radius-fliese: 4px;
+  /* Bedienelemente und Fotos */
+  --radius-fliese: 12px;
+  /* große Flächen: Karten, Berater, Formular */
+  --radius-karte: 22px;
+
+  --shadow-karte: 0 1px 2px rgb(8 46 83 / 0.06), 0 8px 24px -12px rgb(8 46 83 / 0.18);
 }
 
 html {
@@ -49,20 +55,27 @@ body {
   text-rendering: optimizeLegibility;
 }
 
-/* Aussagen, Preise, Überschriften */
-.schmal {
-  font-family: var(--font-schmal);
+/* Aussagen, Preise, Überschriften — eng gesetzt, lange deutsche Wörter
+   dürfen getrennt werden */
+.kopf {
   font-weight: 700;
-  letter-spacing: -0.005em;
-  line-height: 1.02;
+  letter-spacing: -0.03em;
+  line-height: 1.04;
+  hyphens: auto;
+  text-wrap: balance;
 }
 
 .etikett {
-  font-family: var(--font-schmal);
-  font-size: 0.95rem;
+  font-size: 0.78rem;
   font-weight: 700;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
+}
+
+/* Ziffern auf Grundlinie (gleich breite Ziffern würden in dieser Schrift
+   den Tausenderpunkt aufreißen: „9 . 999“) */
+.ziffern {
+  font-variant-numeric: lining-nums;
 }
 
 /* Sprungziele unter der festen Kopfzeile */

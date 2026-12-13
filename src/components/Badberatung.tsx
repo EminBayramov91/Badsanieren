@@ -502,10 +502,10 @@ function Welle({ spielt, className = "" }: { spielt: boolean; className?: string
 
 /** eine Antwort zum Antippen — groß genug für den Daumen */
 const WAHL =
-  "flex min-h-13 w-full items-center justify-between gap-3 rounded-fliese border-2 px-4 py-2 text-left font-semibold transition-colors focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-royal";
+  "flex min-h-13 w-full items-center justify-between gap-3 rounded-fliese border-[1.5px] px-4 py-2 text-left font-semibold transition-colors focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-royal";
 
 const LEISE =
-  "inline-flex min-h-12 items-center gap-2 rounded-fliese border-2 border-linie bg-white px-4 font-semibold text-royal transition-colors hover:border-royal focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-royal";
+  "inline-flex min-h-12 items-center gap-2 rounded-full border-[1.5px] border-linie bg-white px-4 font-semibold text-royal transition-colors hover:border-royal focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-royal";
 
 /* ===========================================================================
    Der Monitor
@@ -600,13 +600,13 @@ function Bildkarte({
   return (
     <button
       aria-pressed={gewaehlt}
-      className={`group flex h-full w-full overflow-hidden rounded-fliese border-2 bg-white text-left transition-colors focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-royal sm:flex-col ${
-        gewaehlt ? "border-tuerkis" : "border-linie hover:border-royal"
+      className={`group flex h-full w-full overflow-hidden rounded-[18px] border-[1.5px] bg-white p-1.5 text-left transition focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-royal sm:flex-col ${
+        gewaehlt ? "border-tuerkis ring-2 ring-tuerkis" : "border-linie hover:border-royal/40 hover:shadow-karte"
       }`}
       onClick={onClick}
       type="button"
     >
-      <span className="relative block aspect-square w-28 shrink-0 sm:aspect-[4/3] sm:w-full">
+      <span className="relative block aspect-square w-28 shrink-0 overflow-hidden rounded-[13px] sm:aspect-[4/3] sm:w-full">
         <Foto bild={bild} sizes="(min-width: 1024px) 300px, (min-width: 640px) 33vw, 112px" />
         {gewaehlt && (
           <span className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-full bg-tuerkis text-tinte">
@@ -614,9 +614,9 @@ function Bildkarte({
           </span>
         )}
       </span>
-      <span className="flex flex-1 items-center justify-between gap-2 p-3 sm:items-start">
+      <span className="flex flex-1 items-center justify-between gap-2 px-2.5 py-2.5 sm:items-start">
         <span>
-          <span className="schmal block text-[1.35rem] text-royal">{titel}</span>
+          <span className="kopf block text-[1.1rem] text-royal">{titel}</span>
           {text && <span className="mt-0.5 block text-sm leading-snug text-tinte/75">{text}</span>}
           {zusatz && <span className="mt-1 block text-sm font-semibold text-tuerkis-text">{zusatz}</span>}
         </span>
@@ -693,16 +693,16 @@ export function Monitor() {
 
   return (
     <div className="mx-auto w-full max-w-[1320px]">
-      <section aria-labelledby={frageId} className="overflow-hidden rounded-fliese bg-white text-tinte">
+      <section aria-labelledby={frageId} className="overflow-hidden rounded-karte bg-white text-tinte shadow-[0_30px_60px_-30px_rgb(3_20_50/0.55)]">
         {/* Kopfzeile mit Fortschritt */}
         <div className="flex items-center justify-between gap-3 border-b border-linie px-4 py-2.5 sm:px-6">
           <p className="flex items-baseline gap-3">
-            <span className="schmal text-[1.5rem] font-extrabold text-royal">
+            <span className="kopf text-[1.2rem] font-extrabold text-royal">
               badsanieren<span className="text-tuerkis">.</span>
             </span>
-            <span className="etikett hidden text-[0.8rem] text-tinte/60 sm:inline">Digitale Badberatung</span>
+            <span className="hidden text-sm font-medium text-leise sm:inline">Digitale Badberatung</span>
           </p>
-          <p aria-live="polite" className="text-sm font-semibold text-tinte/75">
+          <p aria-live="polite" className="ziffern rounded-full bg-eis px-3 py-1 text-sm font-semibold text-royal">
             {standText(schritt)}
           </p>
         </div>
@@ -726,33 +726,35 @@ export function Monitor() {
               </div>
             </div>
 
-            <div className="mt-5 hidden md:block">
-              <p className="etikett text-[0.8rem] text-tinte/60">Ihr Projektprofil</p>
-              <ol className="mt-2 space-y-1">
-                {PROFIL.map(({ s, titel }) => {
+            <div className="mt-6 hidden md:block">
+              <p className="text-sm font-bold text-tinte">Ihr Projektprofil</p>
+              <ol className="mt-3 space-y-1">
+                {PROFIL.map(({ s, titel }, i) => {
                   const wert = profilWert(s, projekt);
                   const jetzt = s === schritt && !reparatur;
                   return (
                     <li key={s}>
                       <button
                         aria-current={jetzt ? "step" : undefined}
-                        className={`flex min-h-11 w-full items-start gap-3 rounded-fliese px-2.5 py-1.5 text-left transition-colors focus-visible:outline-3 focus-visible:outline-royal disabled:cursor-default ${
-                          jetzt ? "bg-white ring-2 ring-royal" : wert ? "hover:bg-white" : ""
+                        className={`flex min-h-11 w-full items-center gap-3 rounded-[10px] px-2.5 py-2 text-left transition-colors focus-visible:outline-3 focus-visible:outline-royal disabled:cursor-default ${
+                          jetzt ? "bg-white shadow-karte" : wert ? "hover:bg-white" : ""
                         }`}
                         disabled={!wert || jetzt}
                         onClick={() => weiter(s)}
                         type="button"
                       >
+                        {/* Die sechs Fragen sind eine echte Reihenfolge — daher Nummern */}
                         <span
-                          className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${
-                            wert ? "border-tuerkis bg-tuerkis text-tinte" : jetzt ? "border-royal bg-white" : "border-linie bg-white"
+                          className={`ziffern flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[0.8rem] font-bold ${
+                            wert ? "bg-tuerkis text-tinte" : jetzt ? "bg-royal text-white" : "border-2 border-[#9db2c7] bg-white text-leise"
                           }`}
                         >
-                          {wert && <Haken className="h-3 w-3" />}
+                          {wert ? <Haken className="h-3.5 w-3.5" /> : i + 1}
                         </span>
                         <span className="min-w-0">
-                          <span className="block text-sm font-semibold leading-tight">{titel}</span>
-                          <span className={`block truncate text-sm ${wert ? "text-tinte/75" : "text-tinte/45"}`}>{wert || (jetzt ? "wird gerade gefragt" : "–")}</span>
+                          <span className={`block text-[0.95rem] font-semibold leading-tight ${jetzt ? "text-royal" : wert ? "text-tinte" : "text-leise"}`}>{titel}</span>
+                          {wert && <span className="mt-0.5 block truncate text-sm text-leise">{wert}</span>}
+                          {jetzt && <span className="mt-0.5 block text-sm font-medium text-royal">Aktuelle Frage</span>}
                         </span>
                       </button>
                     </li>
@@ -777,7 +779,7 @@ export function Monitor() {
               <div className="flex items-start gap-4">
                 {(spielt || live === "an") && <Welle className="mt-3 hidden shrink-0 text-tuerkis-text sm:flex" spielt={spielt} />}
                 <div>
-                  <h3 className="schmal text-[1.95rem] text-royal sm:text-[2.35rem]" id={frageId}>
+                  <h3 className="kopf text-[1.6rem] text-royal sm:text-[2rem]" id={frageId}>
                     {reparatur ? "Wir sind auf umfassende Badsanierungen spezialisiert." : FRAGEN[schritt]}
                   </h3>
                   <p className="mt-1.5 text-tinte/75">{reparatur ? REPARATUR : SAETZE[schritt]}</p>
@@ -916,22 +918,22 @@ export function Monitor() {
             {live === "aus" ? (
               <button
                 aria-expanded={panel}
-                className="inline-flex min-h-12 items-center gap-3 rounded-fliese bg-royal py-1.5 pl-1.5 pr-5 font-semibold text-white transition-colors hover:bg-royal-tief focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-royal"
+                className="inline-flex min-h-12 items-center gap-3 rounded-full bg-royal py-1.5 pl-1.5 pr-5 font-semibold text-white transition-colors hover:bg-royal-tief focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-royal"
                 onClick={() => setPanel((p) => !p)}
                 type="button"
               >
-                <span className="flex h-9 w-9 items-center justify-center rounded-[3px] bg-tuerkis text-tinte">
+                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-tuerkis text-tinte">
                   <Mikrofon className="h-5 w-5" />
                 </span>
                 Sprechen statt klicken
               </button>
             ) : (
               <button
-                className="inline-flex min-h-12 items-center gap-3 rounded-fliese bg-[#a61e27] py-1.5 pl-1.5 pr-5 font-semibold text-white transition-colors hover:bg-[#8a1820] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-royal"
+                className="inline-flex min-h-12 items-center gap-3 rounded-full bg-[#a61e27] py-1.5 pl-1.5 pr-5 font-semibold text-white transition-colors hover:bg-[#8a1820] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-royal"
                 onClick={liveBeenden}
                 type="button"
               >
-                <span className="flex h-9 w-9 items-center justify-center rounded-[3px] bg-white/15">
+                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white/15">
                   <Halt />
                 </span>
                 Gespräch beenden
@@ -1038,7 +1040,7 @@ export function Leadformular({ imBerater = false, mitAuswahl = false }: { imBera
   if (status.art === "gesendet") {
     return (
       <div className="rounded-fliese border-l-4 border-tuerkis bg-eis p-5 text-tinte" role="status">
-        <p className="schmal text-[1.6rem] text-royal">Vielen Dank – Ihre Anfrage ist bei uns eingegangen.</p>
+        <p className="kopf text-[1.35rem] text-royal">Vielen Dank – Ihre Anfrage ist bei uns eingegangen.</p>
         <p className="mt-1">Wir melden uns telefonisch, um den Termin für die technische Prüfung vor Ort abzustimmen.</p>
       </div>
     );
@@ -1222,7 +1224,7 @@ export function HeroSprechen() {
   return (
     <button
       aria-label={live === "aus" ? "Sprachberatung starten – digitaler Badberater (KI)" : "Gespräch beenden"}
-      className="inline-flex min-h-14 items-center gap-3 rounded-fliese border-2 border-white/60 py-1.5 pl-1.5 pr-4 text-left text-white transition-colors hover:border-white hover:bg-white/10 focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-aqua"
+      className="inline-flex min-h-14 items-center gap-3 rounded-full border-[1.5px] border-white/50 py-1.5 pl-1.5 pr-1.5 text-left text-white transition-colors hover:border-white hover:bg-white/10 focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-aqua"
       onClick={() => {
         document.getElementById("beratung")?.scrollIntoView({ behavior: "smooth", block: "start" });
         if (live === "aus") liveStarten();
@@ -1230,7 +1232,7 @@ export function HeroSprechen() {
       }}
       type="button"
     >
-      <span className="relative h-11 w-11 shrink-0 overflow-hidden rounded-[3px]">
+      <span className="relative h-11 w-11 shrink-0 overflow-hidden rounded-full">
         <Image alt="" className="object-cover object-top" fill sizes="44px" src={BILDER.berater.src} />
       </span>
       <span className="min-w-0">
@@ -1239,7 +1241,7 @@ export function HeroSprechen() {
           {live === "aus" ? "Digitaler Badberater (KI)" : spielt ? "Berater spricht …" : "Berater hört zu"}
         </span>
       </span>
-      <span className={`ml-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-[3px] ${live === "aus" ? "bg-tuerkis text-tinte" : "bg-[#a61e27] text-white"}`}>
+      <span className={`ml-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${live === "aus" ? "bg-tuerkis text-tinte" : "bg-[#a61e27] text-white"}`}>
         {live === "aus" ? <Mikrofon className="h-5 w-5" /> : <Halt />}
       </span>
     </button>
@@ -1253,32 +1255,39 @@ export function Paketkarten() {
       {PAKETE.map((p) => {
         const gewaehlt = projekt.paket === p.id;
         return (
-          <article className={`flex flex-col overflow-hidden rounded-fliese border-2 bg-white transition-colors ${gewaehlt ? "border-tuerkis" : "border-linie"}`} id={`paket-${p.id}`} key={p.id}>
-            <div className="relative aspect-[3/2]">
+          <article
+            className={`flex flex-col rounded-karte border-[1.5px] bg-white p-2 shadow-karte transition ${gewaehlt ? "border-tuerkis ring-2 ring-tuerkis" : "border-linie"}`}
+            id={`paket-${p.id}`}
+            key={p.id}
+          >
+            <div className="relative aspect-[3/2] overflow-hidden rounded-[16px]">
               <Foto bild={p.bild} sizes="(min-width: 768px) 420px, 100vw" />
-              <span className="absolute bottom-0 left-0 bg-nacht/85 px-2 py-1 text-xs text-white">Beispielbild aus einem RADEX-Projekt</span>
+              <span className="absolute bottom-2 left-2 rounded-full bg-nacht/80 px-2.5 py-1 text-xs text-white">Beispielbild aus einem RADEX-Projekt</span>
             </div>
-            <div className="flex flex-1 flex-col p-5 sm:p-6">
-              <div className="flex items-baseline justify-between gap-3">
-                <h3 className="schmal text-[2.3rem] text-royal">{p.name}</h3>
-                <span className="text-sm font-semibold text-tinte/70">Beispielgröße {p.groesse}</span>
+            <div className="flex flex-1 flex-col px-3 pb-3 pt-5 sm:px-4">
+              <div className="flex items-center justify-between gap-3">
+                <h3 className="kopf text-[1.75rem] text-royal">{p.name}</h3>
+                <span className="rounded-full bg-eis px-3 py-1 text-sm font-semibold text-royal">Beispielgröße {p.groesse}</span>
               </div>
-              <p className="mt-1 font-semibold">{p.claim}</p>
+              {/* zwei Zeilen Platz, damit die Preise der drei Karten auf einer Höhe stehen */}
+              <p className="mt-1 text-leise md:min-h-[3.2rem]">{p.claim}</p>
 
-              <div className="mt-5 border-t-2 border-royal pt-4">
-                {!PREISE_FREIGEGEBEN && <span className="etikett block text-[0.8rem] text-tinte/60">Beispielpreis ab</span>}
-                <span className="schmal block text-[3.1rem] font-extrabold leading-none text-royal">{euro(p.preis)}</span>
+              <div className="mt-5">
+                {!PREISE_FREIGEGEBEN && <span className="block text-sm font-medium text-leise">Beispielpreis ab</span>}
+                <span className="kopf ziffern block text-[2.6rem] font-extrabold leading-none text-royal">{euro(p.preis)}</span>
               </div>
 
-              <ul className="mt-5 divide-y divide-linie border-y border-linie">
+              <ul className="mt-5 space-y-2.5 border-t border-linie pt-5">
                 {p.ausstattung.map((a) => (
-                  <li className="flex items-start gap-2.5 py-2.5" key={a}>
-                    <Haken className="mt-1 h-4 w-4 shrink-0 text-tuerkis-text" />
+                  <li className="flex items-start gap-2.5" key={a}>
+                    <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-tuerkis/20 text-tuerkis-text">
+                      <Haken className="h-3 w-3" />
+                    </span>
                     {a}
                   </li>
                 ))}
               </ul>
-              <p className="mt-3 text-sm leading-relaxed text-tinte/75">Erforderliche Sanitär- und Elektroarbeiten nach Prüfung im Festpreis.</p>
+              <p className="mt-4 text-sm leading-relaxed text-leise">Erforderliche Sanitär- und Elektroarbeiten nach Prüfung im Festpreis.</p>
 
               <div className="mt-auto pt-6">
                 <button className={`${TUERKIS} w-full`} onClick={() => paketWaehlen(p.id)} type="button">
@@ -1302,22 +1311,22 @@ export function Erweiterungen() {
         return (
           <button
             aria-pressed={gewaehlt}
-            className={`flex flex-col overflow-hidden rounded-fliese border-2 bg-white text-left transition-colors focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-royal ${
-              gewaehlt ? "border-tuerkis" : "border-linie hover:border-royal"
+            className={`flex flex-col rounded-karte border-[1.5px] bg-white p-2 text-left transition focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-royal ${
+              gewaehlt ? "border-tuerkis ring-2 ring-tuerkis" : "border-linie hover:shadow-karte"
             }`}
             key={e.label}
             onClick={() => extraUmschalten(e.label)}
             type="button"
           >
-            <span className="relative block aspect-[4/3] w-full">
+            <span className="relative block aspect-[4/3] w-full overflow-hidden rounded-[16px]">
               <Foto bild={e.bild} sizes="(min-width: 1024px) 300px, (min-width: 640px) 50vw, 100vw" />
             </span>
-            <span className="flex flex-1 flex-col p-4">
-              <span className="schmal text-[1.5rem] text-royal">{e.label}</span>
-              <span className="mt-0.5 text-tinte/75">{e.text}</span>
-              <span className={`mt-auto inline-flex items-center gap-2 pt-3 font-semibold ${gewaehlt ? "text-tuerkis-text" : "text-royal"}`}>
+            <span className="flex flex-1 flex-col px-2.5 pb-2.5 pt-4">
+              <span className="kopf text-[1.2rem] text-royal">{e.label}</span>
+              <span className="mt-1 text-leise">{e.text}</span>
+              <span className={`mt-auto inline-flex items-center gap-2 pt-4 font-semibold ${gewaehlt ? "text-tuerkis-text" : "text-royal"}`}>
                 <span
-                  className={`flex h-5 w-5 items-center justify-center rounded-[3px] border-2 ${gewaehlt ? "border-tuerkis bg-tuerkis text-tinte" : "border-royal bg-white"}`}
+                  className={`flex h-6 w-6 items-center justify-center rounded-full border-[1.5px] ${gewaehlt ? "border-tuerkis bg-tuerkis text-tinte" : "border-royal bg-white"}`}
                 >
                   {gewaehlt && <Haken className="h-3 w-3" />}
                 </span>

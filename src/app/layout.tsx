@@ -1,22 +1,14 @@
 import type { Metadata, Viewport } from "next";
-import { Barlow, Barlow_Condensed } from "next/font/google";
+import { Schibsted_Grotesk } from "next/font/google";
 import "./globals.css";
 
-/* Schrift wie die Beschriftung eines Handwerker-Transporters: schmal und
-   kräftig für Aussagen und Preise, dazu die normale Breite für Fließtext.
-   Schmale Schnitte halten auch lange Wörter wie „Komplettbadsanierung“
-   auf dem Telefon in einer Zeile. */
-const barlow = Barlow({
-  variable: "--font-barlow",
+/* Eine zeitgemäße Grotesk für alles: kräftig und eng gesetzt in den
+   Aussagen, ruhig im Fließtext. Weder RADEX (Archivo/Fira) noch die
+   üblichen Baukasten-Schriften. */
+const schibsted = Schibsted_Grotesk({
+  variable: "--font-schibsted",
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  display: "swap",
-});
-
-const barlowSchmal = Barlow_Condensed({
-  variable: "--font-barlow-schmal",
-  subsets: ["latin"],
-  weight: ["600", "700", "800"],
+  weight: ["400", "500", "600", "700", "800"],
   display: "swap",
 });
 
@@ -46,10 +38,10 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html className={`${barlow.variable} ${barlowSchmal.variable}`} lang="de">
+    <html className={schibsted.variable} lang="de">
       <body className="antialiased">
         <a
-          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-sm focus:bg-white focus:px-4 focus:py-3 focus:font-bold focus:text-royal focus:shadow-lg"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-lg focus:bg-white focus:px-4 focus:py-3 focus:font-bold focus:text-royal focus:shadow-lg"
           href="#inhalt"
         >
           Zum Inhalt springen
