@@ -1,4 +1,7 @@
-import { Erweiterungen, HeroSprechen, Leadformular, Monitor, Paketkarten, Projektstand } from "@/components/Badberatung";
+import { Einstieg, Erweiterungen, HeroSprechen, Leadformular, Monitor, Paketkarten, Projektstand, Technikkarten } from "@/components/Badberatung";
+import { Heropraesentation } from "@/components/Heropraesentation";
+import { Modellbad } from "@/components/Modellbad";
+import { Raumcheck } from "@/components/Raumcheck";
 import { Foto, Haken, Pfeil, TUERKIS } from "@/components/Teile";
 import {
   ABLAUF,
@@ -6,14 +9,14 @@ import {
   DATENSCHUTZ,
   IMPRESSUM,
   LEISTUNGEN,
-  PREISE_FREIGEGEBEN,
   PREISHINWEIS,
   PRODUKTE,
   TELEFON,
   TELEFON_LINK,
   WISSEN,
-  euro,
 } from "@/lib/inhalt";
+import { alleModelle } from "@/lib/katalog";
+import { PREISE_FREIGEGEBEN, euro, preisVon } from "@/lib/preise";
 
 /* ---------------------------------------------------------------------------
    BADSANIEREN Frankfurt — die Landingpage
@@ -61,7 +64,7 @@ function Kopf({ etikett, titel, text, hell = false }: { etikett?: string; titel:
 const RAHMEN = "mx-auto w-full max-w-[1320px] px-4 sm:px-6 lg:px-8";
 
 export default function Startseite() {
-  const ab = 9999;
+  const ab = preisVon("kompakt");
   return (
     <Projektstand>
       <header className="sticky top-0 z-40 border-b border-linie bg-white">
@@ -137,10 +140,7 @@ export default function Startseite() {
               </div>
             </div>
 
-            <figure className="relative aspect-[4/3] overflow-hidden rounded-karte lg:aspect-[4/5]">
-              <Foto bild={BILDER.hero} sizes="(min-width: 1024px) 560px, 100vw" zuerst />
-              <figcaption className="absolute bottom-3 left-3 rounded-full bg-nacht/80 px-3 py-1.5 text-xs font-medium text-white">Beispielbild aus einem RADEX-Projekt</figcaption>
-            </figure>
+            <Heropraesentation />
           </div>
         </section>
 
@@ -170,7 +170,7 @@ export default function Startseite() {
               <Paketkarten />
             </div>
             <p className="mt-6 max-w-[900px] text-sm leading-relaxed text-tinte/75">
-              {!PREISE_FREIGEGEBEN && "Vorläufige Kalkulationsvorschläge. "}
+              {!PREISE_FREIGEGEBEN && "Beispielpreis. "}
               {PREISHINWEIS}
             </p>
           </div>
@@ -180,12 +180,16 @@ export default function Startseite() {
         <section className="bg-royal py-16 text-white sm:py-24" id="beratung">
           <div className={RAHMEN}>
             <div className="mb-8 flex flex-col items-start justify-between gap-4 lg:flex-row lg:items-end">
-              <Kopf etikett="Digitale Badberatung · KI-gestützt" hell titel="Ihr neues Bad beginnt mit einem Gespräch." />
-              <p className="max-w-[420px] text-white/85">
-                Klicken Sie sich durch ein paar kurze Fragen – oder sprechen Sie einfach mit dem Berater. Ihre Auswahl landet direkt in Ihrer Anfrage.
-              </p>
+              <Kopf
+                etikett="Digitaler Badberater (KI-gestützt)"
+                hell
+                text="Ihr neues Bad beginnt mit einem Gespräch. Klicken Sie sich durch ein paar kurze Fragen – oder sprechen Sie einfach mit dem Berater. Ihre Auswahl landet direkt in Ihrer Anfrage."
+                titel="Welches Bad passt zu Ihnen?"
+              />
+              <Einstieg />
             </div>
             <Monitor />
+            <Raumcheck />
           </div>
         </section>
 
@@ -234,6 +238,16 @@ export default function Startseite() {
                 </div>
               </div>
             </div>
+
+            <div className="mt-12" id="technik">
+              <h3 className="kopf text-[1.6rem] text-royal sm:text-[2rem]">Auch hinter den Fliesen muss alles stimmen.</h3>
+              <p className="mt-3 max-w-[760px] text-leise">
+                Unser Fachmann prüft vor Ort, welche Arbeiten notwendig sind. Sie erhalten ein vollständiges Festpreisangebot vor der Beauftragung.
+              </p>
+              <div className="mt-6">
+                <Technikkarten />
+              </div>
+            </div>
           </div>
         </section>
 
@@ -252,8 +266,11 @@ export default function Startseite() {
               ))}
             </ul>
             <p className="mt-5 text-sm text-leise">
-              Beispielbilder aus RADEX-Projekten. Konkrete Markenprodukte und Artikeldaten ergänzen wir nach Freigabe durch den Hersteller.
+              Beispielbilder aus RADEX-Projekten. Produktfotos ergänzen wir nach Freigabe durch den Hersteller.
             </p>
+            {alleModelle().map((m) => (
+              <Modellbad key={m.model_id} m={m} />
+            ))}
           </div>
         </section>
 
@@ -290,7 +307,7 @@ export default function Startseite() {
         <section className="bg-royal py-16 text-white sm:py-24" id="anfrage">
           <div className={`${RAHMEN} grid gap-10 lg:grid-cols-[0.85fr_1.15fr] lg:items-start`}>
             <div>
-              <Kopf hell text="Bereiten Sie Ihre unverbindliche Anfrage vor." titel="Ihr neues Bad. Ihr persönlicher Festpreis." />
+              <Kopf etikett="Ihr neues Bad. Ihr persönlicher Festpreis." hell text="Bereiten Sie Ihre unverbindliche Anfrage vor." titel="Lassen Sie uns Ihr neues Bad besprechen." />
               <ol className="mt-8 space-y-4">
                 {["Rückruf zur Abstimmung des Vor-Ort-Termins", "Aufmaß und technische Prüfung", "Vollständiges Festpreisangebot"].map((t, i) => (
                   <li className="flex items-center gap-3 font-semibold" key={t}>

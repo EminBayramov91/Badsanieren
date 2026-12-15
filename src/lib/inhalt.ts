@@ -11,21 +11,21 @@
    der Hinweis "Beispielbild" an den Paketkarten.
 --------------------------------------------------------------------------- */
 
-export const TELEFON = "06074 960620";
-export const TELEFON_LINK = "tel:+496074960620";
+import { MARKE, type Kategorie } from "@/lib/marke";
+import { preisVon } from "@/lib/preise";
+
+export const TELEFON = MARKE.telefon;
+export const TELEFON_LINK = MARKE.telefonLink;
 
 /** RADEX führt Impressum und Datenschutz; BADSANIEREN ist ein Angebot von RADEX */
-export const IMPRESSUM = "https://www.radex-objektmanagement.de/impressum";
-export const DATENSCHUTZ = "https://www.radex-objektmanagement.de/datenschutz";
+export const IMPRESSUM = MARKE.impressum;
+export const DATENSCHUTZ = MARKE.datenschutz;
 
 /** der Live-Berater (ElevenLabs Agent), getrennt vom RADEX-Agenten */
 export const LIVE_AGENT = process.env.NEXT_PUBLIC_LIVE_AGENT ?? "";
 
 /** die Aufnahmen je Frage (public/ton/*.mp3) — erst zeigen, wenn sie da sind */
 export const TON_DA = false;
-
-/** Preise erst nach Freigabe ohne Beispiel-Hinweis zeigen */
-export const PREISE_FREIGEGEBEN = process.env.NEXT_PUBLIC_PREISE_FREIGEGEBEN === "1";
 
 export interface Bild {
   src: string;
@@ -60,7 +60,7 @@ export const BILDER = {
 
 /* ------------------------------- Pakete ---------------------------------- */
 
-export type PaketId = "kompakt" | "komfort" | "premium";
+export type PaketId = Kategorie;
 
 export interface Paket {
   id: PaketId;
@@ -79,7 +79,7 @@ export const PAKETE: Paket[] = [
     name: "Kompakt",
     claim: "Alles drin. Platz clever genutzt.",
     groesse: "bis 4 m²",
-    preis: 9999,
+    preis: preisVon("kompakt"),
     ausstattung: ["Funktionale Sanitärausstattung", "Pflegeleichte Fliesen", "Kompakter Waschplatz", "Dusche und WC"],
     bild: BILDER.kompakt,
     knopf: "Kompaktbad auswählen",
@@ -89,7 +89,7 @@ export const PAKETE: Paket[] = [
     name: "Komfort",
     claim: "Mehr Platz. Mehr Wohlgefühl.",
     groesse: "bis 7 m²",
-    preis: 13999,
+    preis: preisVon("komfort"),
     ausstattung: ["Komfortable Duschausstattung", "Badmöbel mit mehr Stauraum", "Moderne Spiegellösung", "Erweiterte Materialauswahl"],
     bild: BILDER.komfort,
     knopf: "Komfortbad auswählen",
@@ -99,19 +99,47 @@ export const PAKETE: Paket[] = [
     name: "Premium",
     claim: "Besondere Ausstattung. Individuelles Design.",
     groesse: "bis 10 m²",
-    preis: 18999,
+    preis: preisVon("premium"),
     ausstattung: ["Gehobene Sanitärausstattung", "Großzügige Waschplatzlösung", "Hochwertige Fliesenauswahl", "Individuelle Ausstattungsdetails"],
     bild: BILDER.premium,
     knopf: "Premiumbad auswählen",
   },
 ];
 
-export function euro(n: number): string {
-  return `${n.toLocaleString("de-DE")} €`;
-}
-
 export const PREISHINWEIS =
-  "Verbindlicher Gesamtpreis nach Aufmaß und technischer Prüfung. Alle vereinbarten erforderlichen Sanitär- und Elektroarbeiten sind im Gesamtangebot berücksichtigt. Änderungen werden vor Ausführung gesondert vereinbart.";
+  "Verbindlicher Gesamtpreis nach Aufmaß und technischer Prüfung. Alle erforderlichen und vereinbarten Leistungen werden im Gesamtangebot berücksichtigt. Änderungen werden vor Ausführung gesondert vereinbart.";
+
+/* ------------------------------ Hero-Präsentation ------------------------- */
+
+export const HEROSZENEN: { text: string; bild: Bild }[] = [
+  { text: "So kann es aussehen.", bild: BILDER.hero },
+  { text: "Altes Bad raus.", bild: BILDER.rueckbau },
+  { text: "Neue Leitungen und Anschlüsse.", bild: BILDER.sanitaer },
+  { text: "Ausstattung, die zu Ihnen passt.", bild: BILDER.warm },
+  { text: "Neues Bad rein.", bild: BILDER.premium },
+];
+
+/* ------------------------- Technik hinter den Fliesen --------------------- */
+
+export const TECHNIK: { id: string; titel: string; text: string; bild: Bild }[] = [
+  {
+    id: "Sanitärpaket",
+    titel: "Sanitärpaket",
+    text: "Zusätzliche Leitungs- und Installationsarbeiten nach Prüfung.",
+    bild: BILDER.sanitaer,
+  },
+  {
+    id: "Elektropaket",
+    titel: "Elektropaket",
+    text: "Zusätzliche Elektroarbeiten und Schutzmaßnahmen nach Prüfung.",
+    bild: BILDER.elektro,
+  },
+];
+
+/* ------------------------------ Gestaltungsvorschlag ---------------------- */
+
+export const KI_HINWEIS =
+  "KI-Gestaltungsvorschlag auf Grundlage Ihrer Angaben. Keine technische Ausführungsplanung, keine Garantie der Machbarkeit oder exakten Produktdarstellung.";
 
 /* ------------------------------ Erweiterungen ----------------------------- */
 
@@ -207,31 +235,40 @@ export const WISSEN: { id: string; frage: string; antwort: string }[] = [
 
 /* ------------------------------ Der Berater ------------------------------- */
 
-export type Schritt = "umfang" | "groesse" | "paket" | "extras" | "grundriss" | "zeit" | "zusammenfassung" | "anfrage";
+export type Schritt = "umfang" | "groesse" | "wasch" | "paket" | "modell" | "extras" | "grundriss" | "zeit" | "zusammenfassung" | "anfrage";
 
-export const SCHRITTE: Schritt[] = ["umfang", "groesse", "paket", "extras", "grundriss", "zeit", "zusammenfassung", "anfrage"];
+export const SCHRITTE: Schritt[] = ["umfang", "groesse", "wasch", "paket", "modell", "extras", "grundriss", "zeit", "zusammenfassung", "anfrage"];
+
+/** die Fragen auf dem kurzen Weg. Raumaufteilung und Zeitraum sind freiwillig
+    und stehen in der Zusammenfassung zur Wahl */
+export const FRAGEREIHE: Schritt[] = ["umfang", "groesse", "wasch", "paket", "extras"];
 
 export const UMFAENGE = ["Komplettsanierung", "Nur kleine Reparatur", "Noch unsicher"];
 export const GROESSEN = ["Bis 4 m²", "4–7 m²", "7–10 m²", "Über 10 m²", "Noch nicht bekannt"];
-export const GRUNDRISSE = ["Ja", "Nein", "Noch offen"];
+export const WASCHARTEN = ["Dusche", "Badewanne", "Beides", "Noch offen"];
+export const GRUNDRISSE =["Ja", "Nein", "Noch offen"];
 export const ZEITEN = ["Bald", "In einigen Monaten", "Noch offen"];
 
 export const FRAGEN: Record<Schritt, string> = {
   umfang: "Möchten Sie Ihr Badezimmer komplett erneuern?",
   groesse: "Wie groß ist Ihr jetziges Bad?",
+  wasch: "Möchten Sie eine Dusche, eine Badewanne oder beides?",
   paket: "Welche Ausstattung gefällt Ihnen?",
+  modell: "Könnte Ihnen dieses Bad gefallen?",
   extras: "Was darf Ihr neues Bad noch können?",
   grundriss: "Möchten Sie die Raumaufteilung verändern?",
   zeit: "Wann möchten Sie sanieren?",
   zusammenfassung: "Ihr Projektprofil",
-  anfrage: "Ihr persönlicher Festpreis",
+  anfrage: "Lassen Sie uns Ihr neues Bad besprechen.",
 };
 
 /** der Satz unter der Frage — zugleich, was die Stimme spricht */
 export const SAETZE: Record<Schritt, string> = {
   umfang: "Guten Tag! Ich bin Ihr digitaler Badberater.",
   groesse: "Eine ungefähre Angabe genügt völlig.",
+  wasch: "Was gut in Ihren Raum passt, klären wir beim Aufmaß.",
   paket: "Wählen Sie ein Badpaket – oder lassen Sie es noch offen.",
+  modell: "Ein Beispiel mit echten Produkten. Keine bestätigte Eignung ohne Aufmaß.",
   extras: "Mehrere Wünsche sind möglich.",
   grundriss: "Zum Beispiel eine Dusche statt der Wanne oder ein anderer Platz für das WC.",
   zeit: "Eine ungefähre Angabe genügt.",
@@ -248,6 +285,8 @@ export const HINTERGRUND: Record<Schritt, Bild> = {
   /* „Altes Bad raus“: zur ersten Frage das zurückgebaute Bad */
   umfang: BILDER.rueckbau,
   groesse: BILDER.kompakt,
+  wasch: BILDER.fliesenarbeit,
+  modell: BILDER.komfort,
   /* nicht eines der drei Paketbilder, die darunter zur Wahl stehen */
   paket: BILDER.fliesen,
   extras: BILDER.premium,

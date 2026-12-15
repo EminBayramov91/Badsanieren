@@ -1,0 +1,55 @@
+[
+  {
+    "model_id": "BS-KF-001",
+    "working_name": "Komfortbad Natur",
+    "category": "komfort",
+    "reference_area_m2": 7,
+    "price_status": "unapproved_demo",
+    "publication_status": "preview",
+    "beschreibung": "Möbel in Eiche natur, flache Duschfläche mit Glaswand, beleuchteter Spiegel und wandhängendes WC.",
+    "wasch": "Dusche",
+    "products": [
+      { "product": "vanity", "quantity": 1, "unit": "Stück" },
+      { "product": "tap", "quantity": 1, "unit": "Stück" },
+      { "product": "mirror_light", "quantity": 1, "unit": "Stück" },
+      { "product": "storage", "quantity": 1, "unit": "Stück" },
+      { "product": "wc", "quantity": 1, "unit": "Stück" },
+      { "product": "seat", "quantity": 1, "unit": "Stück" },
+      { "product": "flush_plate", "quantity": 1, "unit": "Stück" },
+      { "product": "tray_or_drain", "quantity": 1, "unit": "Stück" },
+      { "product": "enclosure", "quantity": 1, "unit": "Stück" },
+      { "product": "shower_fittings", "quantity": 1, "unit": "Stück" },
+      { "product": "radiator_if_needed", "quantity": 1, "unit": "Stück" },
+      { "product": "accessory_paper", "quantity": 1, "unit": "Stück" },
+      { "product": "accessory_towel", "quantity": 1, "unit": "Stück" },
+      { "product": "accessory_hook", "quantity": 2, "unit": "Stück" },
+      { "product": "accessory_brush", "quantity": 1, "unit": "Stück" },
+      { "product": "wall_tiles", "quantity": null, "unit": "m²" },
+      { "product": "floor_tiles", "quantity": null, "unit": "m²" },
+      { "product": "frame_cistern", "quantity": 1, "unit": "Stück" },
+      { "product": "waste_trap", "quantity": 1, "unit": "Stück" },
+      { "product": "shower_waste", "quantity": 1, "unit": "Stück" },
+      { "product": "installation_components", "quantity": null, "unit": "Satz" },
+      { "product": "waterproofing", "quantity": null, "unit": "m²" },
+      { "product": "adhesive_grout", "quantity": null, "unit": "m²" }
+    ],
+    "base_services": [
+      { "name": "Rückbau und Entsorgung", "quantity": null, "unit": null, "status": "pending_radex_approval" },
+      { "name": "Untergrund vorbereiten", "quantity": null, "unit": null, "status": "pending_radex_approval" },
+      { "name": "Abdichtung im Nassbereich", "quantity": null, "unit": null, "status": "pending_radex_approval" },
+      { "name": "Wand- und Bodenfliesen verlegen", "quantity": null, "unit": null, "status": "pending_radex_approval" },
+      { "name": "Vereinbarte Standardmontage und Anschlüsse der Ausstattung", "quantity": null, "unit": null, "status": "pending_radex_approval" }
+    ],
+    "technical_addons": {
+      "sanitary": {
+        "status": "pending_site_inspection",
+        "items": ["Zu- und Abwasserleitungen", "Anschlüsse verlegen", "Vorwand", "weitere erforderliche Arbeiten"]
+      },
+      "electrical": {
+        "status": "pending_site_inspection",
+        "items": ["Leitungen", "Stromkreise", "Steckdosen", "Lichtanschlüsse", "erforderliche Schutzmaßnahmen"]
+      }
+    },
+    "revision": 1
+  }
+]

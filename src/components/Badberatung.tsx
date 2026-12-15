@@ -11,25 +11,30 @@ import {
   DATENSCHUTZ,
   EXTRAS,
   FRAGEN,
+  FRAGEREIHE,
   GROESSEN,
   GRUNDRISSE,
   HINTERGRUND,
+  KI_HINWEIS,
   LIVE_AGENT,
   PAKETE,
-  PREISE_FREIGEGEBEN,
   REPARATUR,
   SAETZE,
   SCHRITTE,
+  TECHNIK,
   TELEFON,
   TELEFON_LINK,
   TON_DA,
   UMFAENGE,
+  WASCHARTEN,
   ZEITEN,
-  euro,
   type Bild,
   type PaketId,
   type Schritt,
 } from "@/lib/inhalt";
+import { belegte, masse, modell, modelleFuer, modellPreis, type Modell } from "@/lib/katalog";
+import { PREISE_FREIGEGEBEN, euro, preiszeile } from "@/lib/preise";
+import { RAUM_LEER, flaeche, groesseAus, zahl, type Raum } from "@/lib/raum";
 
 /* ---------------------------------------------------------------------------
    Der digitale Badberater — ein gemeinsamer Projektstand
@@ -46,12 +51,28 @@ import {
 export interface Projekt {
   umfang: string;
   groesse: string;
+  wasch: string;
   paket: PaketId | "";
+  /** Modellnummer, "anderes" = anderer Stil gewünscht */
+  modell: string;
   extras: string[];
+  /** Sanitär-/Elektropaket zur Prüfung vorgemerkt — keine Bestellung */
+  technik: string[];
   grundriss: string;
   zeit: string;
   notiz: string;
+  raum: Raum;
+  /** KI-Gestaltungsvorschlag gewünscht */
+  gestaltung: boolean;
 }
+
+/** im Browser verkleinert; verlässt ihn erst mit der Anfrage */
+export interface Kundenfoto {
+  datei: Blob;
+  vorschau: string;
+}
+
+export type Bildfeld = "foto" | "skizze";
 
 interface Kontakt {
   name: string;
@@ -87,10 +108,16 @@ interface Stand {
   projekt: Projekt;
   setze: (teil: Partial<Projekt>) => void;
   extraUmschalten: (label: string) => void;
+  technikUmschalten: (id: string) => void;
+  fotos: Partial<Record<Bildfeld, Kundenfoto>>;
+  setzeFoto: (feld: Bildfeld, foto: Kundenfoto | undefined) => void;
   paketWaehlen: (id: PaketId) => void;
   schritt: Schritt;
   weiter: (n: Schritt) => void;
   weiterNach: (n: Schritt, p?: Projekt) => void;
+  /** zählt jeden Ruf nach dem Berater von außerhalb des Monitors */
+  ruf: number;
+  zeigeFrage: () => void;
   zurueck: () => void;
   kannZurueck: boolean;
   reparatur: boolean;
@@ -109,14 +136,27 @@ interface Stand {
   liveSchreiben: (text: string) => void;
 }
 
-const LEER: Projekt = { umfang: "", groesse: "", paket: "", extras: [], grundriss: "", zeit: "", notiz: "" };
+const LEER: Projekt = {
+  umfang: "",
+  groesse: "",
+  wasch: "",
+  paket: "",
+  modell: "",
+  extras: [],
+  technik: [],
+  grundriss: "",
+  zeit: "",
+  notiz: "",
+  raum: RAUM_LEER,
+  gestaltung: false,
+};
 
 const PLZ = /^\d{5}$/;
 const TELEFONMUSTER = /^[+()/\d\s.-]{6,}$/;
 
 const Kontext = createContext<Stand | null>(null);
 
-function useStand(): Stand {
+export function useStand(): Stand {
   const s = useContext(Kontext);
   if (!s) throw new Error("Badberatung außerhalb des Projektstands");
   return s;
@@ -137,34 +177,65 @@ function paketName(id: string): string {
 
 /** die nächste Frage, deren Antwort noch fehlt — bekannte Antworten nicht wiederholen */
 function folgt(nach: Schritt, p: Projekt): Schritt {
-  const reihe: Schritt[] = ["umfang", "groesse", "paket", "extras", "grundriss", "zeit", "zusammenfassung"];
+  /* Raumaufteilung und Zeitraum sind freiwillig: danach zurück zum Profil */
+  if (nach === "grundriss" || nach === "zeit") return "zusammenfassung";
+  const reihe: Schritt[] = ["umfang", "groesse", "wasch", "paket", "modell", "extras"];
   const beantwortet: Partial<Record<Schritt, boolean>> = {
     umfang: Boolean(p.umfang),
     groesse: Boolean(p.groesse),
+    wasch: Boolean(p.wasch),
     paket: Boolean(p.paket),
+    /* nur fragen, wenn es ein passendes Modellbad gibt */
+    modell: Boolean(p.modell) || !vorschlaege(p).length,
     extras: p.extras.length > 0,
-    grundriss: Boolean(p.grundriss),
-    zeit: Boolean(p.zeit),
   };
   const ab = reihe.indexOf(nach) + 1;
   return reihe.slice(ab).find((s) => !beantwortet[s]) ?? "zusammenfassung";
 }
 
+export function vorschlaege(p: Projekt): Modell[] {
+  return modelleFuer({ kategorie: p.paket, wasch: p.wasch });
+}
+
+/** Wechselt das Paket oder die Waschart, gilt ein gewähltes Modellbad nicht mehr */
+function stimmig(p: Projekt): Projekt {
+  return modell(p.modell) && !vorschlaege(p).some((m) => m.model_id === p.modell) ? { ...p, modell: "" } : p;
+}
+
+function waschText(w: string): string {
+  return w === "Beides" ? "Dusche und Badewanne" : w === "Noch offen" ? "" : w;
+}
+
 export function bausteine(p: Projekt): string[] {
+  const m2 = flaeche(p.raum);
   return [
     p.umfang,
-    p.groesse && p.groesse !== "Noch nicht bekannt" ? `Bad ${p.groesse}` : "",
+    m2 ? `Bad etwa ${zahl(m2)} m²` : p.groesse && p.groesse !== "Noch nicht bekannt" ? `Bad ${p.groesse}` : "",
+    waschText(p.wasch),
     p.paket ? `Paket ${paketName(p.paket)}` : "",
-    ...p.extras,
+    modell(p.modell)?.working_name ?? (p.modell === "anderes" ? "Anderer Stil gewünscht" : ""),
+    ...p.extras.filter((e) => e !== waschText(p.wasch)),
+    ...p.technik.map((t) => `${t} prüfen`),
     p.grundriss === "Ja" ? "Raumaufteilung ändern" : p.grundriss === "Nein" ? "Raumaufteilung beibehalten" : "",
     p.zeit && p.zeit !== "Noch offen" ? `Beginn: ${p.zeit}` : "",
+    p.gestaltung ? "Gestaltungsvorschlag gewünscht" : "",
   ].filter(Boolean);
+}
+
+/** was der Live-Berater über die passenden Modellbäder sagen darf — nur Belegtes */
+function modellwissen(p: Projekt): string {
+  const liste = vorschlaege(p);
+  if (!liste.length) return p.paket ? "Für diese Auswahl gibt es noch kein Modellbad. Keines erfinden, Beratung anbieten." : "";
+  return liste
+    .map((m) => `${m.working_name} (${m.model_id}): ${belegte(m).map((x) => `${x.produkt.label}: ${x.produkt.manufacturer} ${x.produkt.product_name}, ${masse(x.produkt)}`).join("; ")}`)
+    .join(" | ");
 }
 
 export function Projektstand({ children }: { children: ReactNode }) {
   const [projekt, setProjekt] = useState<Projekt>(LEER);
   const [verlauf, setVerlauf] = useState<Schritt[]>(["umfang"]);
   const [reparatur, setReparatur] = useState(false);
+  const [ruf, setRuf] = useState(0);
   const [kontakt, setKontaktState] = useState<Kontakt>({ name: "", plz: "", telefon: "", datenschutz: false, fangfeld: "" });
   const [status, setStatus] = useState<Status>({ art: "offen" });
   const [ton, setTon] = useState(false);
@@ -173,7 +244,9 @@ export function Projektstand({ children }: { children: ReactNode }) {
   const [liveFehler, setLiveFehler] = useState("");
   const audio = useRef<HTMLAudioElement | null>(null);
   const begonnen = useRef(0);
-  const vorgang = useRef("");
+  const projektId = useRef("");
+  const sendetGerade = useRef(false);
+  const [fotos, setFotos] = useState<Partial<Record<Bildfeld, Kundenfoto>>>({});
   const gespraech = useRef<VoiceConversation | null>(null);
   const liveAn = useRef(false);
   const schritt = verlauf[verlauf.length - 1];
@@ -182,7 +255,9 @@ export function Projektstand({ children }: { children: ReactNode }) {
      was schon gewählt ist */
   useEffect(() => {
     if (live !== "an") return;
-    gespraech.current?.sendContextualUpdate(`Stand auf dem Bildschirm – Schritt: ${schritt}. ${JSON.stringify(projekt)}`);
+    gespraech.current?.sendContextualUpdate(
+      `Stand auf dem Bildschirm – Schritt: ${schritt}. ${JSON.stringify(projekt)} Passende Modellbäder: ${modellwissen(projekt) || "noch keine Auswahl"}`,
+    );
   }, [live, schritt, projekt]);
 
   useEffect(() => () => void gespraech.current?.endSession(), []);
@@ -234,7 +309,7 @@ export function Projektstand({ children }: { children: ReactNode }) {
 
   function setze(teil: Partial<Projekt>) {
     beginne();
-    setProjekt((p) => ({ ...p, ...teil }));
+    setProjekt((p) => stimmig({ ...p, ...teil }));
   }
 
   function extraUmschalten(label: string) {
@@ -245,12 +320,28 @@ export function Projektstand({ children }: { children: ReactNode }) {
     }));
   }
 
+  function technikUmschalten(id: string) {
+    beginne();
+    setProjekt((p) => ({ ...p, technik: p.technik.includes(id) ? p.technik.filter((t) => t !== id) : [...p.technik, id] }));
+  }
+
+  function setzeFoto(feld: Bildfeld, foto: Kundenfoto | undefined) {
+    beginne();
+    const alt = fotos[feld];
+    if (alt) URL.revokeObjectURL(alt.vorschau);
+    setFotos((f) => ({ ...f, [feld]: foto }));
+  }
+
   /* Paketkarte auf der Seite: Paket merken, zum Berater, nächste offene Frage */
   function paketWaehlen(id: PaketId) {
-    const neu: Projekt = { ...projekt, paket: id, umfang: projekt.umfang || "Komplettsanierung" };
+    const neu = stimmig({ ...projekt, paket: id, umfang: projekt.umfang || "Komplettsanierung" });
     setProjekt(neu);
-    weiter(folgt("paket", neu) === "zusammenfassung" ? "zusammenfassung" : neu.groesse ? folgt("paket", neu) : "groesse");
-    document.getElementById("beratung")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    weiter(folgt("umfang", neu));
+    zeigeFrage();
+  }
+
+  function zeigeFrage() {
+    setRuf((r) => r + 1);
   }
 
   /* ---- das Live-Gespräch ------------------------------------------------- */
@@ -284,6 +375,11 @@ export function Projektstand({ children }: { children: ReactNode }) {
             if (umfang) teil.umfang = umfang;
             const groesse = passend(p.groesse, GROESSEN);
             if (groesse) teil.groesse = groesse;
+            const wasch = passend(p.wasch, WASCHARTEN);
+            if (wasch) teil.wasch = wasch;
+            const laenge = typeof p.laenge === "string" || typeof p.laenge === "number" ? String(p.laenge).slice(0, 12) : "";
+            const breite = typeof p.breite === "string" || typeof p.breite === "number" ? String(p.breite).slice(0, 12) : "";
+            const technik = TECHNIK.map((t) => t.id).filter((t) => typeof p.technik === "string" && p.technik.includes(t));
             const paket = passend(p.paket, PAKETE.map((x) => x.name));
             if (paket) teil.paket = PAKETE.find((x) => x.name === paket)?.id ?? "";
             const grundriss = passend(p.grundriss, GRUNDRISSE);
@@ -298,12 +394,19 @@ export function Projektstand({ children }: { children: ReactNode }) {
                     .filter(Boolean)
                 : [];
             const notiz = typeof p.notiz === "string" ? p.notiz.trim().slice(0, 300) : "";
-            setProjekt((alt) => ({
-              ...alt,
-              ...teil,
-              extras: extras.length ? Array.from(new Set([...alt.extras, ...extras])) : alt.extras,
-              notiz: notiz ? (alt.notiz ? `${alt.notiz} | ${notiz}` : notiz) : alt.notiz,
-            }));
+            setProjekt((alt) => {
+              const raum = { ...alt.raum, laenge: laenge || alt.raum.laenge, breite: breite || alt.raum.breite };
+              const m2 = laenge || breite ? flaeche(raum) : null;
+              return stimmig({
+                ...alt,
+                ...teil,
+                raum,
+                groesse: m2 ? groesseAus(m2) : (teil.groesse ?? alt.groesse),
+                extras: extras.length ? Array.from(new Set([...alt.extras, ...extras])) : alt.extras,
+                technik: technik.length ? Array.from(new Set([...alt.technik, ...technik])) : alt.technik,
+                notiz: notiz ? (alt.notiz ? `${alt.notiz} | ${notiz}` : notiz) : alt.notiz,
+              });
+            });
             return "gespeichert";
           },
           open_lead_form: () => {
@@ -362,7 +465,8 @@ export function Projektstand({ children }: { children: ReactNode }) {
   }
 
   async function senden(bogen: string) {
-    if (status.art === "sendet" || status.art === "gesendet") return;
+    /* die Sperre gilt sofort, der Status erst nach dem nächsten Zeichnen */
+    if (sendetGerade.current || status.art === "gesendet") return;
     const felder: Partial<Record<Feld, string>> = {};
     if (!kontakt.name.trim()) felder.name = "Bitte tragen Sie Ihren Namen ein.";
     if (!PLZ.test(kontakt.plz.trim())) felder.plz = "Bitte geben Sie Ihre fünfstellige Postleitzahl an.";
@@ -374,26 +478,30 @@ export function Projektstand({ children }: { children: ReactNode }) {
       setStatus({ art: "fehler", meldung: "Bitte prüfen Sie die markierten Angaben.", felder, bogen });
       return;
     }
-    if (!vorgang.current) {
-      vorgang.current = typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `bs-${Date.now()}`;
+    if (!projektId.current) {
+      projektId.current = typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `bs-${Date.now()}`;
     }
+    sendetGerade.current = true;
     setStatus({ art: "sendet" });
+    const sendung = new FormData();
+    sendung.set(
+      "daten",
+      JSON.stringify({
+        projekt_id: projektId.current,
+        quelle: window.location.href,
+        name: kontakt.name.trim(),
+        plz: kontakt.plz.trim(),
+        telefon: kontakt.telefon.trim(),
+        einwilligung: kontakt.datenschutz,
+        fangfeld: kontakt.fangfeld,
+        begonnen: begonnen.current,
+        projekt,
+      }),
+    );
+    if (fotos.foto) sendung.set("foto", fotos.foto.datei, "foto.jpg");
+    if (fotos.skizze) sendung.set("skizze", fotos.skizze.datei, "skizze.jpg");
     try {
-      const antwort = await fetch("/api/anfrage", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          vorgang: vorgang.current,
-          quelle: window.location.href,
-          name: kontakt.name.trim(),
-          plz: kontakt.plz.trim(),
-          telefon: kontakt.telefon.trim(),
-          einwilligung: kontakt.datenschutz,
-          fangfeld: kontakt.fangfeld,
-          begonnen: begonnen.current,
-          projekt: { ...projekt, paket: paketName(projekt.paket) },
-        }),
-      });
+      const antwort = await fetch("/api/anfrage", { method: "POST", body: sendung });
       const daten = (await antwort.json().catch(() => ({}))) as { ok?: boolean; meldung?: string; fehler?: Partial<Record<Feld, string>> };
       if (antwort.ok && daten.ok) {
         setStatus({ art: "gesendet" });
@@ -414,6 +522,8 @@ export function Projektstand({ children }: { children: ReactNode }) {
         felder: {},
         bogen,
       });
+    } finally {
+      sendetGerade.current = false;
     }
   }
 
@@ -421,12 +531,17 @@ export function Projektstand({ children }: { children: ReactNode }) {
     projekt,
     setze,
     extraUmschalten,
+    technikUmschalten,
+    fotos,
+    setzeFoto,
     paketWaehlen,
     schritt,
     weiter,
     weiterNach,
+    ruf,
+    zeigeFrage,
     zurueck,
-    kannZurueck: verlauf.length > 1,
+    kannZurueck:verlauf.length > 1,
     reparatur,
     setReparatur,
     kontakt,
@@ -518,22 +633,19 @@ const LEISE =
 
 const HINTERGRUENDE: Bild[] = Array.from(new Map(Object.values(HINTERGRUND).map((b) => [b.src, b])).values());
 
-/** die eigentlichen Fragen — Zusammenfassung und Anfrage folgen danach */
-const FRAGEREIHE: Schritt[] = ["umfang", "groesse", "paket", "extras", "grundriss", "zeit"];
-
 const PROFIL: { s: Schritt; titel: string }[] = [
   { s: "umfang", titel: "Umfang" },
   { s: "groesse", titel: "Badgröße" },
+  { s: "wasch", titel: "Dusche oder Wanne" },
   { s: "paket", titel: "Badpaket" },
   { s: "extras", titel: "Erweiterungen" },
-  { s: "grundriss", titel: "Raumaufteilung" },
-  { s: "zeit", titel: "Zeitraum" },
 ];
 
 function profilWert(s: Schritt, p: Projekt): string {
   if (s === "umfang") return p.umfang;
   if (s === "groesse") return p.groesse;
-  if (s === "paket") return paketName(p.paket);
+  if (s === "wasch") return p.wasch === "Noch offen" ? p.wasch : waschText(p.wasch);
+  if (s === "paket") return [paketName(p.paket), modell(p.modell)?.working_name ?? ""].filter(Boolean).join(" · ");
   if (s === "extras") return p.extras.join(", ");
   if (s === "grundriss") return p.grundriss === "Ja" ? "Ändern" : p.grundriss === "Nein" ? "Beibehalten" : p.grundriss;
   if (s === "zeit") return p.zeit;
@@ -543,6 +655,8 @@ function profilWert(s: Schritt, p: Projekt): string {
 function standText(s: Schritt): string {
   const i = FRAGEREIHE.indexOf(s);
   if (i >= 0) return `Frage ${i + 1} von ${FRAGEREIHE.length}`;
+  if (s === "modell") return "Unser Vorschlag";
+  if (s === "grundriss" || s === "zeit") return "Freiwillige Angabe";
   return s === "zusammenfassung" ? "Ihr Projektprofil" : "Ihre Anfrage";
 }
 
@@ -552,7 +666,7 @@ function Antworten({
   nach,
 }: {
   werte: string[];
-  feld: "groesse" | "grundriss" | "zeit";
+  feld: "groesse" | "wasch" | "grundriss" | "zeit";
   nach: Schritt;
 }) {
   const { projekt, setze, weiterNach } = useStand();
@@ -626,8 +740,55 @@ function Bildkarte({
   );
 }
 
-function preiszeile(preis: number): string {
-  return PREISE_FREIGEGEBEN ? `ab ${euro(preis)}` : `Beispielpreis ab ${euro(preis)}`;
+const WASCHKARTEN: { wert: string; text: string; bild: Bild }[] = [
+  { wert: "Dusche", text: "Auf Wunsch auch bodengleich", bild: BILDER.dusche },
+  { wert: "Badewanne", text: "Eingebaut oder frei stehend", bild: BILDER.wanne },
+  { wert: "Beides", text: "Wenn der Raum es zulässt", bild: BILDER.premium },
+  { wert: "Noch offen", text: "Wir beraten Sie gerne", bild: BILDER.warm },
+];
+
+/** das Modellbad im Berater:die wichtigsten Teile, die ganze Liste steht weiter unten */
+function Modellvorschlag({ m }: { m: Modell }) {
+  const { projekt, setze, weiterNach } = useStand();
+  const teile = belegte(m).filter(
+    ({ produkt }) => produkt.gruppe !== "einbau" && produkt.gruppe !== "zubehoer" && produkt.category !== "seat" && produkt.category !== "flush_plate",
+  );
+  function waehle(wert: string) {
+    setze({ modell: wert });
+    weiterNach("modell", { ...projekt, modell: wert });
+  }
+  return (
+    <article className="rounded-[18px] border-[1.5px] border-linie p-4 sm:p-5">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <h4 className="kopf text-[1.35rem] text-royal">{m.working_name}</h4>
+        <p className="text-sm font-semibold text-tuerkis-text">{preiszeile(modellPreis(m))}</p>
+      </div>
+      <p className="mt-1 text-sm text-leise">
+        {paketName(m.category)} · Modellbad für etwa {m.reference_area_m2} m² · {m.beschreibung}
+      </p>
+      <ul className="mt-4 grid gap-x-6 sm:grid-cols-2">
+        {teile.map(({ produkt }) => (
+          <li className="border-t border-linie py-2 text-sm leading-snug" key={produkt.id}>
+            <span className="block font-semibold">{produkt.label}</span>
+            <span className="block text-leise">
+              {produkt.manufacturer} {produkt.product_name}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <div className="mt-4 flex flex-wrap gap-2">
+        <button className={TUERKIS} onClick={() => waehle(m.model_id)} type="button">
+          Gefällt mir <Pfeil />
+        </button>
+        <button className={LEISE} onClick={() => waehle("anderes")} type="button">
+          Ich wünsche mir einen anderen Stil
+        </button>
+        <a className="inline-flex min-h-12 items-center px-2 font-semibold text-royal underline underline-offset-4" href={`#bad-${m.model_id}`}>
+          Alle Artikel ansehen
+        </a>
+      </div>
+    </article>
+  );
 }
 
 export function Monitor() {
@@ -638,54 +799,81 @@ export function Monitor() {
   const [tippen, setTippen] = useState(false);
   const [eingabe, setEingabe] = useState("");
   const [antwort, setAntwort] = useState("");
-  const frageId = useId();
+  /* fester Name: der Einstieg über dem Monitor setzt den Fokus hierher */
+  const frageId = "badberater-frage";
+  const frage = useRef<HTMLHeadingElement>(null);
+  const monitor = useRef<HTMLElement>(null);
+  const gezeigt = useRef(`${schritt}-${reparatur}-${stand.ruf}`);
+
+  /* Neue Frage: Fokus auf die Überschrift (der angeklickte Knopf ist weg) und
+     ins Bild holen, wenn sie außerhalb liegt. Im Live-Gespräch wechselt der
+     Berater die Fragen — dann niemanden aus einem Eingabefeld reißen. */
+  useEffect(() => {
+    const jetzt = `${schritt}-${reparatur}-${stand.ruf}`;
+    if (gezeigt.current === jetzt) return;
+    gezeigt.current = jetzt;
+    if (live !== "aus" || !frage.current) return;
+    if (monitor.current?.contains(document.activeElement) && document.activeElement instanceof HTMLInputElement) return;
+    frage.current.focus({ preventScroll: true });
+    const oben = frage.current.getBoundingClientRect().top;
+    if (oben < 90 || oben > window.innerHeight * 0.7) monitor.current?.scrollIntoView({ block: "start" });
+  }, [schritt, reparatur, live, stand.ruf]);
+
   const aktiv = HINTERGRUND[schritt].src;
   const stelle = FRAGEREIHE.indexOf(schritt);
   const anteil = stelle >= 0 ? stelle / FRAGEREIHE.length : 1;
 
-  /* getippte Antwort: nur, was eindeutig zu einer Auswahl passt */
+  /* getippte Antwort: alles übernehmen, was eindeutig zu einer Auswahl passt,
+     und erst bei der nächsten offenen Frage weitermachen */
   function tippeAntwort(text: string) {
     const t = text.toLowerCase();
-    const finde = (liste: string[]) => liste.find((l) => t.includes(l.toLowerCase()));
     if (/reparatur|tropf|undicht|kleinigkeit/.test(t)) {
       setReparatur(true);
       return "";
     }
-    if (schritt === "umfang" && /komplett|ganz|alles|neu/.test(t)) {
-      const neu = { ...projekt, umfang: "Komplettsanierung" };
-      setze({ umfang: "Komplettsanierung" });
-      weiterNach("umfang", neu);
-      return "Verstanden: Komplettsanierung.";
-    }
-    const qm = t.match(/(\d{1,2})\s*(qm|m²|m2|quadrat)/);
+    const teil: Partial<Projekt> = {};
+    const verstanden: string[] = [];
+    const merke = (wert: string, neu: Partial<Projekt>) => {
+      Object.assign(teil, neu);
+      verstanden.push(wert);
+    };
+
+    if (/komplett/.test(t) || (schritt === "umfang" && /ganz|alles|neu/.test(t))) merke("Komplettsanierung", { umfang: "Komplettsanierung" });
+
+    const qm = t.match(/(\d{1,2}(?:[.,]\d+)?)\s*(qm|m²|m2|quadrat)/);
     if (qm) {
-      const n = Number(qm[1]);
-      const g = n <= 4 ? "Bis 4 m²" : n <= 7 ? "4–7 m²" : n <= 10 ? "7–10 m²" : "Über 10 m²";
-      const neu = { ...projekt, groesse: g };
-      setze({ groesse: g });
-      weiterNach("groesse", neu);
-      return `Verstanden: ${g}.`;
+      const g = groesseAus(Number(qm[1].replace(",", ".")));
+      merke(g, { groesse: g });
     }
-    const paket = PAKETE.find((p) => t.includes(p.name.toLowerCase()));
-    if (paket) {
-      const neu = { ...projekt, paket: paket.id };
-      setze({ paket: paket.id });
-      weiterNach("paket", neu);
-      return `Verstanden: Paket ${paket.name}.`;
+
+    const wanne = /wanne/.test(t.replace(/duschwanne/g, "dusche"));
+    const dusche = /dusche|duschwanne/.test(t);
+    if (wanne || dusche) {
+      const w = wanne && dusche ? "Beides" : wanne ? "Badewanne" : "Dusche";
+      merke(waschText(w), { wasch: w });
     }
-    const extra = EXTRAS.filter((e) => t.includes(e.label.toLowerCase().split(" ").pop() ?? "§"));
-    if (extra.length) {
-      extra.forEach((e) => !projekt.extras.includes(e.label) && extraUmschalten(e.label));
-      return `Verstanden: ${extra.map((e) => e.label).join(", ")}.`;
+
+    const paket = PAKETE.find((p) => new RegExp(`\\b${p.id}(bad|paket)?\\b`).test(t));
+    if (paket) merke(`Paket ${paket.name}`, { paket: paket.id });
+
+    const neueExtras = [
+      /bodengleich|ebenerdig/.test(t) ? "Bodengleiche Dusche" : "",
+      /doppelwasch/.test(t) ? "Doppelwaschplatz" : "",
+      /altersgerecht|barrierefrei|haltegriff/.test(t) ? "Altersgerechter Komfort" : "",
+    ].filter((e) => e);
+    if (neueExtras.length) merke(neueExtras.join(", "), { extras: Array.from(new Set([...projekt.extras, ...neueExtras])) });
+
+    const zeit = schritt === "zeit" ? ZEITEN.find((z) => t.includes(z.toLowerCase())) : undefined;
+    if (zeit) merke(zeit, { zeit });
+
+    if (!verstanden.length) {
+      setze({ notiz: projekt.notiz ? `${projekt.notiz} | ${text}` : text });
+      return "Danke, ich habe Ihren Wunsch notiert. Wählen Sie bitte oben aus, was am besten passt.";
     }
-    const zeit = finde(ZEITEN);
-    if (schritt === "zeit" && zeit) {
-      setze({ zeit });
-      weiter("zusammenfassung");
-      return `Verstanden: ${zeit}.`;
-    }
-    setze({ notiz: projekt.notiz ? `${projekt.notiz} | ${text}` : text });
-    return "Danke, ich habe Ihren Wunsch notiert. Wählen Sie bitte oben aus, was am besten passt.";
+    const neu = { ...projekt, ...teil };
+    setze(teil);
+    weiterNach(neu.umfang ? "umfang" : schritt, neu);
+    return `Verstanden: ${verstanden.join(", ")}.`;
   }
 
   const beraterStatus =
@@ -693,7 +881,7 @@ export function Monitor() {
 
   return (
     <div className="mx-auto w-full max-w-[1320px]">
-      <section aria-labelledby={frageId} className="overflow-hidden rounded-karte bg-white text-tinte shadow-[0_30px_60px_-30px_rgb(3_20_50/0.55)]">
+      <section aria-labelledby={frageId} id="badberater" ref={monitor} className="overflow-hidden rounded-karte bg-white text-tinte shadow-[0_30px_60px_-30px_rgb(3_20_50/0.55)]">
         {/* Kopfzeile mit Fortschritt */}
         <div className="flex items-center justify-between gap-3 border-b border-linie px-4 py-2.5 sm:px-6">
           <p className="flex items-baseline gap-3">
@@ -743,7 +931,7 @@ export function Monitor() {
                         onClick={() => weiter(s)}
                         type="button"
                       >
-                        {/* Die sechs Fragen sind eine echte Reihenfolge — daher Nummern */}
+                        {/* Die fünf Fragen sind eine echte Reihenfolge — daher Nummern */}
                         <span
                           className={`ziffern flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[0.8rem] font-bold ${
                             wert ? "bg-tuerkis text-tinte" : jetzt ? "bg-royal text-white" : "border-2 border-[#9db2c7] bg-white text-leise"
@@ -779,7 +967,7 @@ export function Monitor() {
               <div className="flex items-start gap-4">
                 {(spielt || live === "an") && <Welle className="mt-3 hidden shrink-0 text-tuerkis-text sm:flex" spielt={spielt} />}
                 <div>
-                  <h3 className="kopf text-[1.6rem] text-royal sm:text-[2rem]" id={frageId}>
+                  <h3 className="kopf text-[1.6rem] text-royal outline-none sm:text-[2rem]" id={frageId} ref={frage} tabIndex={-1}>
                     {reparatur ? "Wir sind auf umfassende Badsanierungen spezialisiert." : FRAGEN[schritt]}
                   </h3>
                   <p className="mt-1.5 text-tinte/75">{reparatur ? REPARATUR : SAETZE[schritt]}</p>
@@ -834,7 +1022,48 @@ export function Monitor() {
                   </div>
                 )}
 
-                {!reparatur && schritt === "groesse" && <Antworten feld="groesse" nach="groesse" werte={GROESSEN} />}
+                {!reparatur && schritt === "groesse" && (
+                  <>
+                    <Antworten feld="groesse" nach="groesse" werte={GROESSEN} />
+                    <a className="mt-3 inline-flex min-h-11 items-center gap-1 font-semibold text-royal underline underline-offset-4" href="#raum">
+                      Lieber Maße und Foto angeben <Pfeil className="h-4 w-4" />
+                    </a>
+                  </>
+                )}
+
+                {!reparatur && schritt === "wasch" && (
+                  <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                    {WASCHKARTEN.map((w) => (
+                      <Bildkarte
+                        bild={w.bild}
+                        gewaehlt={projekt.wasch === w.wert}
+                        key={w.wert}
+                        onClick={() => {
+                          setze({ wasch: w.wert });
+                          weiterNach("wasch", { ...projekt, wasch: w.wert });
+                        }}
+                        text={w.text}
+                        titel={w.wert}
+                      />
+                    ))}
+                  </div>
+                )}
+
+                {!reparatur && schritt === "modell" && (
+                  <div className="space-y-3">
+                    {vorschlaege(projekt).map((m) => (
+                      <Modellvorschlag key={m.model_id} m={m} />
+                    ))}
+                    {!vorschlaege(projekt).length && (
+                      <>
+                        <p>Für Ihre Auswahl haben wir noch kein geprüftes Modellbad. Wir beraten Sie persönlich und stellen Ihr Bad mit Ihnen zusammen.</p>
+                        <button className={TUERKIS} onClick={() => weiterNach("modell")} type="button">
+                          Weiter <Pfeil />
+                        </button>
+                      </>
+                    )}
+                  </div>
+                )}
 
                 {!reparatur && schritt === "paket" && (
                   <>
@@ -871,7 +1100,8 @@ export function Monitor() {
                 {!reparatur && schritt === "extras" && (
                   <>
                     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                      {EXTRAS.map((e) => (
+                      {/* die Wanne nicht noch einmal fragen */}
+                      {EXTRAS.filter((e) => e.label !== "Badewanne" || !projekt.wasch || projekt.wasch === "Noch offen").map((e) => (
                         <Bildkarte bild={e.bild} gewaehlt={projekt.extras.includes(e.label)} key={e.label} onClick={() => extraUmschalten(e.label)} text={e.text} titel={e.label} />
                       ))}
                     </div>
@@ -897,6 +1127,18 @@ export function Monitor() {
                     <button className={`${TUERKIS} mt-5`} onClick={() => weiter("anfrage")} type="button">
                       Festpreisangebot anfragen <Pfeil />
                     </button>
+                    <p className="mt-6 text-sm font-semibold">Noch etwas ergänzen? (freiwillig)</p>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      <button className={LEISE} onClick={() => weiter("grundriss")} type="button">
+                        Raumaufteilung
+                      </button>
+                      <button className={LEISE} onClick={() => weiter("zeit")} type="button">
+                        Wunschzeitraum
+                      </button>
+                      <a className={LEISE} href="#raum">
+                        Raummaße und Foto
+                      </a>
+                    </div>
                   </>
                 )}
 
@@ -1042,6 +1284,11 @@ export function Leadformular({ imBerater = false, mitAuswahl = false }: { imBera
       <div className="rounded-fliese border-l-4 border-tuerkis bg-eis p-5 text-tinte" role="status">
         <p className="kopf text-[1.35rem] text-royal">Vielen Dank – Ihre Anfrage ist bei uns eingegangen.</p>
         <p className="mt-1">Wir melden uns telefonisch, um den Termin für die technische Prüfung vor Ort abzustimmen.</p>
+        {projekt.gestaltung && (
+          <p className="mt-3 border-t border-linie pt-3 text-sm">
+            Ihren Wunsch nach einem Gestaltungsvorschlag haben wir notiert. Wir besprechen ihn mit Ihnen am Telefon. {KI_HINWEIS}
+          </p>
+        )}
       </div>
     );
   }
@@ -1206,7 +1453,7 @@ export function Leadformular({ imBerater = false, mitAuswahl = false }: { imBera
       </button>
       <p className="mt-2 text-sm text-tinte/70">
         Kostenlos · Unverbindlich · Keine Kaufverpflichtung ·{" "}
-        <a className="underline underline-offset-2" href={TELEFON_LINK}>
+        <a className="inline-flex min-h-11 items-center underline underline-offset-2" href={TELEFON_LINK}>
           oder anrufen: {TELEFON}
         </a>
       </p>
@@ -1218,7 +1465,62 @@ export function Leadformular({ imBerater = false, mitAuswahl = false }: { imBera
    Bausteine auf der Seite, die den Stand teilen
 =========================================================================== */
 
-/** der Sprach-Einstieg im Hero: zum Berater und Live-Gespräch starten */
+/** zwei Wege, ein Projektstand: auswählen oder erzählen */
+export function Einstieg() {
+  const { live, liveStarten, zeigeFrage } = useStand();
+  const karte =
+    "flex min-h-14 items-center gap-3 rounded-full py-2 pl-2 pr-6 text-left font-semibold transition-colors focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-aqua";
+  return (
+    <div className="flex flex-col gap-3 sm:flex-row">
+      <button className={`${karte} bg-tuerkis text-tinte hover:bg-aqua`} onClick={zeigeFrage} type="button">
+        <span className="flex h-10 w-10 items-center justify-center rounded-full bg-tinte text-white">
+          <Haken className="h-5 w-5" />
+        </span>
+        Einfach auswählen.
+      </button>
+      <button className={`${karte} border-[1.5px] border-white/50 text-white hover:border-white hover:bg-white/10 disabled:opacity-60`} disabled={live !== "aus"} onClick={liveStarten} type="button">
+        <span className="flex h-10 w-10 items-center justify-center rounded-full bg-tuerkis text-tinte">
+          <Mikrofon className="h-5 w-5" />
+        </span>
+        Einfach erzählen.
+      </button>
+    </div>
+  );
+}
+
+/** die beiden Technikpakete: erklären, auf Wunsch zur Prüfung vormerken */
+export function Technikkarten() {
+  const { projekt, technikUmschalten } = useStand();
+  return (
+    <div className="grid gap-4 lg:grid-cols-2">
+      {TECHNIK.map((t) => {
+        const an = projekt.technik.includes(t.id);
+        return (
+          <article className={`grid grid-cols-[104px_1fr] gap-4 rounded-karte border-[1.5px] bg-white p-3 sm:grid-cols-[170px_1fr] sm:p-4 ${an ? "border-tuerkis ring-2 ring-tuerkis" : "border-linie"}`} key={t.id}>
+            <div className="relative min-h-28 overflow-hidden rounded-fliese">
+              <Foto bild={t.bild} sizes="(min-width: 640px) 170px, 104px" />
+            </div>
+            <div className="flex min-w-0 flex-col items-start py-1">
+              <h4 className="kopf text-[1.25rem] text-royal">{t.titel}</h4>
+              <p className="mt-1 hyphens-auto text-[0.95rem] leading-snug text-leise sm:text-base">{t.text}</p>
+              <button aria-pressed={an} className={`${LEISE} mt-3 text-sm sm:text-base`} onClick={() => technikUmschalten(t.id)} type="button">
+                {an ? (
+                  <>
+                    <Haken /> Zur Prüfung vorgemerkt
+                  </>
+                ) : (
+                  "Bitte mitprüfen"
+                )}
+              </button>
+            </div>
+          </article>
+        );
+      })}
+    </div>
+  );
+}
+
+/** der Sprach-Einstieg im Hero:zum Berater und Live-Gespräch starten */
 export function HeroSprechen() {
   const { live, liveStarten, liveBeenden, spielt } = useStand();
   return (
@@ -1265,7 +1567,7 @@ export function Paketkarten() {
               <span className="absolute bottom-2 left-2 rounded-full bg-nacht/80 px-2.5 py-1 text-xs text-white">Beispielbild aus einem RADEX-Projekt</span>
             </div>
             <div className="flex flex-1 flex-col px-3 pb-3 pt-5 sm:px-4">
-              <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center justify-between gap-3 md:flex-col md:items-start md:gap-1.5 lg:flex-row lg:items-center lg:gap-3">
                 <h3 className="kopf text-[1.75rem] text-royal">{p.name}</h3>
                 <span className="rounded-full bg-eis px-3 py-1 text-sm font-semibold text-royal">Beispielgröße {p.groesse}</span>
               </div>
