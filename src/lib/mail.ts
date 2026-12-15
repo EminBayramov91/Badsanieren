@@ -1,5 +1,7 @@
 import "server-only";
 
+import { createHash } from "node:crypto";
+
 import { MARKE } from "@/lib/marke";
 
 /* ---------------------------------------------------------------------------
@@ -69,7 +71,14 @@ export async function versende(post: Post): Promise<Ergebnis> {
   try {
     const antwort = await fetch("https://api.resend.com/emails", {
       method: "POST",
-      headers: { Authorization: `Bearer ${schluessel}`, "Content-Type": "application/json" },
+      headers: {
+        Authorization: `Bearer ${schluessel}`,
+        "Content-Type": "application/json",
+        /* Resend verschickt denselben Schlüssel 24 Stunden lang nur einmal,
+           auch wenn der zweite Versuch auf einem anderen Server landet. Im
+           Text steht die Projektnummer; wer etwas ändert, schickt neu. */
+        "Idempotency-Key": createHash("sha256").update(post.text).digest("hex"),
+      },
       body: JSON.stringify({
         from: von,
         to: [ziel()],

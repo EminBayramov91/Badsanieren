@@ -78,11 +78,13 @@ interface Kontakt {
   name: string;
   plz: string;
   telefon: string;
+  /** freiwillig */
+  email: string;
   datenschutz: boolean;
   fangfeld: string;
 }
 
-type Feld = "name" | "plz" | "telefon" | "datenschutz";
+type Feld = "name" | "plz" | "telefon" | "email" | "datenschutz";
 
 type Status =
   | { art: "offen" }
@@ -153,6 +155,7 @@ const LEER: Projekt = {
 
 const PLZ = /^\d{5}$/;
 const TELEFONMUSTER = /^[+()/\d\s.-]{6,}$/;
+const EMAILMUSTER = /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i;
 
 const Kontext = createContext<Stand | null>(null);
 
@@ -236,7 +239,7 @@ export function Projektstand({ children }: { children: ReactNode }) {
   const [verlauf, setVerlauf] = useState<Schritt[]>(["umfang"]);
   const [reparatur, setReparatur] = useState(false);
   const [ruf, setRuf] = useState(0);
-  const [kontakt, setKontaktState] = useState<Kontakt>({ name: "", plz: "", telefon: "", datenschutz: false, fangfeld: "" });
+  const [kontakt, setKontaktState] = useState<Kontakt>({ name: "", plz: "", telefon: "", email: "", datenschutz: false, fangfeld: "" });
   const [status, setStatus] = useState<Status>({ art: "offen" });
   const [ton, setTon] = useState(false);
   const [spielt, setSpielt] = useState(false);
@@ -473,6 +476,7 @@ export function Projektstand({ children }: { children: ReactNode }) {
     if (!TELEFONMUSTER.test(kontakt.telefon.trim()) || kontakt.telefon.replace(/\D/g, "").length < 6) {
       felder.telefon = "Bitte geben Sie eine Telefonnummer an, unter der wir Sie erreichen.";
     }
+    if (kontakt.email.trim() && !EMAILMUSTER.test(kontakt.email.trim())) felder.email = "Diese E-Mail-Adresse sieht nicht vollständig aus.";
     if (!kontakt.datenschutz) felder.datenschutz = "Bitte bestätigen Sie die Datenschutzhinweise.";
     if (Object.keys(felder).length > 0) {
       setStatus({ art: "fehler", meldung: "Bitte prüfen Sie die markierten Angaben.", felder, bogen });
@@ -492,6 +496,7 @@ export function Projektstand({ children }: { children: ReactNode }) {
         name: kontakt.name.trim(),
         plz: kontakt.plz.trim(),
         telefon: kontakt.telefon.trim(),
+        email: kontakt.email.trim(),
         einwilligung: kontakt.datenschutz,
         fangfeld: kontakt.fangfeld,
         begonnen: begonnen.current,
@@ -1411,6 +1416,29 @@ export function Leadformular({ imBerater = false, mitAuswahl = false }: { imBera
             </p>
           )}
         </div>
+      </div>
+
+      <div className="mt-4">
+        <label className={label} htmlFor={`${id}-email`}>
+          E-Mail (optional)
+        </label>
+        <input
+          aria-describedby={fehler.email ? `${id}-email-f` : undefined}
+          aria-invalid={Boolean(fehler.email)}
+          autoComplete="email"
+          className={`${feld} ${rand("email")}`}
+          id={`${id}-email`}
+          inputMode="email"
+          maxLength={254}
+          onChange={(e) => setzeKontakt({ email: e.target.value })}
+          type="email"
+          value={kontakt.email}
+        />
+        {fehler.email && (
+          <p className={meldung} id={`${id}-email-f`}>
+            {fehler.email}
+          </p>
+        )}
       </div>
 
       {/* Fangfeld gegen automatische Einsendungen — für Menschen unsichtbar */}

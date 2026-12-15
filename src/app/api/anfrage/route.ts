@@ -63,6 +63,7 @@ export async function POST(anfrage: Request) {
   const name = text(daten.name, 80).replace(/\s+/g, " ");
   const plz = text(daten.plz, 5);
   const telefon = text(daten.telefon, 40);
+  const email = text(daten.email, 254).toLowerCase();
   const projektId = text(daten.projekt_id, 60);
   const quelle = text(daten.quelle, 300);
   const p = objekt(daten.projekt);
@@ -74,6 +75,7 @@ export async function POST(anfrage: Request) {
   if (!/^[+()/\d\s.-]{6,}$/.test(telefon) || telefon.replace(/\D/g, "").length < 6) {
     fehler.telefon = "Bitte geben Sie eine Telefonnummer an, unter der wir Sie erreichen.";
   }
+  if (email && !/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/.test(email)) fehler.email = "Diese E-Mail-Adresse sieht nicht vollständig aus.";
   if (daten.einwilligung !== true) fehler.datenschutz = "Bitte bestätigen Sie die Datenschutzhinweise.";
   if (Object.keys(fehler).length) return Response.json({ ok: false, fehler }, { status: 422 });
 
@@ -133,6 +135,7 @@ export async function POST(anfrage: Request) {
     [
       ["Name", name],
       ["Telefon", telefon],
+      ["E-Mail", email],
       ["Postleitzahl", plz],
       ["Vorhaben", aus(p.umfang, UMFAENGE)],
       ["Badgröße", aus(p.groesse, GROESSEN)],
@@ -170,6 +173,7 @@ export async function POST(anfrage: Request) {
     html: `<h2 style="font-family:Arial">${MARKE.name} – Anfrage Festpreisangebot</h2><table style="font-family:Arial;border-collapse:collapse">${zeilen
       .map(([k, w]) => `<tr><td style="padding:4px 12px 4px 0;color:#555;vertical-align:top">${maskiere(k)}</td><td style="padding:4px 0"><b>${maskiere(w)}</b></td></tr>`)
       .join("")}</table>`,
+    antwortAn: email || undefined,
     anhaenge,
   }).finally(() => unterwegs.delete(projektId));
 
