@@ -1,0 +1,117 @@
+/* ---------------------------------------------------------------------------
+   Das CRM unter /crm
+
+   Ein Arbeitswerkzeug, keine Seite der Website: eigene Farben, eigene Schrift.
+   Alles gilt nur innerhalb von .crm. Heißt eine Farbe hier wie eine der
+   Website, gewinnt außerhalb die der Website (sie steht später in
+   globals.css) und innerhalb diese.
+--------------------------------------------------------------------------- */
+
+@theme {
+  --color-grund: #e9edf2;
+  --color-papier: #ffffff;
+  --color-tinte: #14202e;
+  --color-leise: #52606f;
+  --color-linie: #d3dae3;
+  --color-blau: #1a50c8;
+  --color-blau-hell: #dbe6fd;
+  --color-faellig: #b03a06;
+  --color-faellig-hell: #fdeee3;
+  --color-auftrag: #13693f;
+  --color-auftrag-hell: #e1f3e8;
+}
+
+.crm {
+  --color-tinte: #14202e;
+  --color-leise: #52606f;
+  --color-linie: #d3dae3;
+
+  min-height: 100dvh;
+  background: var(--color-grund);
+  color: var(--color-tinte);
+  font-family: var(--font-crm), system-ui, sans-serif;
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+/* Überschriften und Absätze ohne die Gestaltung der Website */
+@layer base {
+  .crm :is(h1, h2, p) {
+    color: inherit;
+    font-family: inherit;
+    font-size: inherit;
+    font-weight: inherit;
+    letter-spacing: normal;
+    line-height: inherit;
+    hyphens: manual;
+    text-wrap: wrap;
+  }
+
+  .crm :is(button, summary) {
+    cursor: pointer;
+  }
+
+  .crm summary {
+    list-style: none;
+  }
+
+  .crm summary::-webkit-details-marker {
+    display: none;
+  }
+}
+
+.crm :is(a, button, input, textarea, summary):focus-visible {
+  outline: 3px solid var(--color-blau);
+  outline-offset: 2px;
+}
+
+@utility crm-knopf {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 8px;
+  border: 1px solid var(--color-linie);
+  background: var(--color-papier);
+  padding: 0.5rem 1rem;
+  font-weight: 600;
+  transition: background-color 160ms, border-color 160ms, color 160ms;
+
+  &:hover {
+    border-color: var(--color-tinte);
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+}
+
+@utility crm-knopf-voll {
+  border-color: var(--color-blau);
+  background: var(--color-blau);
+  color: #ffffff;
+
+  &:hover {
+    border-color: var(--color-tinte);
+    background: var(--color-tinte);
+  }
+}
+
+@utility crm-eingabe {
+  min-height: 44px;
+  width: 100%;
+  border-radius: 8px;
+  border: 1px solid #8794a3;
+  background: var(--color-papier);
+  padding: 0.5rem 0.75rem;
+  font-size: 1rem;
+}
+
+@utility crm-karte {
+  border-radius: 10px;
+  background: var(--color-papier);
+  padding: 1.25rem;
+}

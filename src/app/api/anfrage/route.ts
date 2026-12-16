@@ -1,3 +1,4 @@
+import { anCrm } from "@/lib/crm";
 import { EXTRAS, GROESSEN, GRUNDRISSE, PAKETE, TECHNIK, UMFAENGE, WASCHARTEN, ZEITEN } from "@/lib/inhalt";
 import { belegte, modell } from "@/lib/katalog";
 import { versende, type Post } from "@/lib/mail";
@@ -12,7 +13,8 @@ import { ERGEBNIS, REGELN, meter, pruefeRaum, schaetzeEin, zahl, type Raum } fro
    Auswahlwerte gelten nur, wenn es sie auf der Seite gibt; die Einschätzung
    zum Raum rechnet der Server selbst. Fangfeld und Mindestzeit gegen
    automatische Einsendungen. Dieselbe Projektnummer wird innerhalb einer
-   Stunde nur einmal verschickt. Erfolg erst, wenn der Versand bestätigt ist.
+   Stunde nur einmal verschickt. Erfolg erst, wenn die E-Mail verschickt ist
+   oder die Anfrage im CRM liegt.
 --------------------------------------------------------------------------- */
 
 const STUNDE = 3_600_000;
@@ -167,18 +169,36 @@ export async function POST(anfrage: Request) {
   ).filter(([, w]) => w);
 
   if (projektId) unterwegs.add(projektId);
-  const ergebnis = await versende({
-    betreff: live ? `${MARKE.name} ${MARKE.stadt}: Festpreisangebot ${paket?.name ?? "Komplettbad"} – ${name}` : MARKE.testbetreff,
-    text: zeilen.map(([k, w]) => `${k}: ${w}`).join("\n"),
-    html: `<h2 style="font-family:Arial">${MARKE.name} – Anfrage Festpreisangebot</h2><table style="font-family:Arial;border-collapse:collapse">${zeilen
-      .map(([k, w]) => `<tr><td style="padding:4px 12px 4px 0;color:#555;vertical-align:top">${maskiere(k)}</td><td style="padding:4px 0"><b>${maskiere(w)}</b></td></tr>`)
-      .join("")}</table>`,
-    antwortAn: email || undefined,
-    anhaenge,
-  }).finally(() => unterwegs.delete(projektId));
+  /* Beide Wege zugleich. Angekommen ist die Anfrage, wenn einer klappt. Die
+     Fotos selbst gehen nur mit der E-Mail. */
+  const nichtInsCrm = new Set(["Fotos", "Status", "Marke", "Quelle", "Projektnummer"]);
+  const [ergebnis, imCrm] = await Promise.all([
+    versende({
+      betreff: live ? `${MARKE.name} ${MARKE.stadt}: Festpreisangebot ${paket?.name ?? "Komplettbad"} – ${name}` : MARKE.testbetreff,
+      text: zeilen.map(([k, w]) => `${k}: ${w}`).join("\n"),
+      html: `<h2 style="font-family:Arial">${MARKE.name} – Anfrage Festpreisangebot</h2><table style="font-family:Arial;border-collapse:collapse">${zeilen
+        .map(([k, w]) => `<tr><td style="padding:4px 12px 4px 0;color:#555;vertical-align:top">${maskiere(k)}</td><td style="padding:4px 0"><b>${maskiere(w)}</b></td></tr>`)
+        .join("")}</table>`,
+      antwortAn: email || undefined,
+      anhaenge,
+    }),
+    anCrm({
+      vorgang: projektId,
+      betreff: `Festpreisangebot ${paket?.name ?? "Komplettbad"}`,
+      name,
+      telefon,
+      email,
+      quelle,
+      angaben: [
+        ...zeilen.filter(([k]) => !nichtInsCrm.has(k)),
+        ...(anhaenge.length ? [["Fotos", `${anhaenge.map((a) => a.name).join(", ")} (liegen nur in der E-Mail)`] as [string, string]] : []),
+      ],
+      test: !live,
+    }),
+  ]).finally(() => unterwegs.delete(projektId));
 
-  if (!ergebnis.zugestellt) {
-    console.error(`Anfrage nicht zugestellt: ${ergebnis.grund}`);
+  if (!ergebnis.zugestellt) console.error(`Anfrage nicht zugestellt: ${ergebnis.grund}`);
+  if (!ergebnis.zugestellt && !imCrm) {
     return Response.json(
       { ok: false, meldung: `Ihre Anfrage konnte nicht gesendet werden. Bitte versuchen Sie es erneut oder rufen Sie uns an unter ${MARKE.telefon}.` },
       { status: 502 },
