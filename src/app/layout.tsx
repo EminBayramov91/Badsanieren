@@ -1,5 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Schibsted_Grotesk } from "next/font/google";
+
+import { SanfteKlappen } from "@/components/SanfteKlappen";
+
 import "./globals.css";
 
 /* Eine zeitgemäße Grotesk für alles: kräftig und eng gesetzt in den
@@ -47,6 +50,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           Zum Inhalt springen
         </a>
         {children}
+        <SanfteKlappen />
       </body>
     </html>
   );

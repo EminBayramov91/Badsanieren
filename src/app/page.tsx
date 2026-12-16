@@ -369,7 +369,7 @@ export default function Startseite() {
                     <h3 className="kopf text-[1.12rem] text-royal sm:text-[1.2rem]">{w.frage}</h3>
                     <span
                       aria-hidden="true"
-                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-eis text-[1.35rem] leading-none text-royal transition group-open:rotate-45"
+                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-eis text-[1.35rem] leading-none text-royal transition duration-[380ms] group-[&[open]:not([data-schliesst])]:rotate-45"
                     >
                       +
                     </span>
