@@ -61,7 +61,6 @@ body {
 button:not(:disabled),
 [role="button"],
 summary,
-select,
 label:has(input[type="checkbox"]) {
   cursor: pointer;
 }
@@ -87,6 +86,48 @@ label:has(input[type="checkbox"]) {
    den Tausenderpunkt aufreißen: „9 . 999“) */
 .ziffern {
   font-variant-numeric: lining-nums;
+}
+
+/* Die Liste eines Auswahlfelds (Auswahlfeld.tsx): liegt als Popover über allem */
+.wahlliste {
+  position: fixed;
+  scrollbar-width: thin;
+  scrollbar-color: #aebccb transparent;
+  inset: auto;
+  margin: 0;
+  opacity: 0;
+  transform: translateY(-6px);
+  transition:
+    opacity 0.16s ease-out,
+    transform 0.16s ease-out,
+    overlay 0.16s allow-discrete,
+    display 0.16s allow-discrete;
+}
+.wahlliste:popover-open {
+  opacity: 1;
+  transform: none;
+}
+@starting-style {
+  .wahlliste:popover-open {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+/* ältere Browser ohne Popover */
+@supports not selector(:popover-open) {
+  .wahlliste:not([data-offen]) {
+    display: none;
+  }
+  .wahlliste[data-offen] {
+    z-index: 60;
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wahlliste {
+    transition: none;
+  }
 }
 
 /* Sprungziele unter der festen Kopfzeile */

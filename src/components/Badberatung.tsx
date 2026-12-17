@@ -4,6 +4,7 @@ import Image from "next/image";
 import { createContext, useContext, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import type { VoiceConversation } from "@elevenlabs/client";
 
+import { Auswahlfeld } from "@/components/Auswahlfeld";
 import { Foto, Haken, Pfeil, TUERKIS } from "@/components/Teile";
 
 import {
@@ -1313,33 +1314,20 @@ export function Leadformular({ imBerater = false, mitAuswahl = false }: { imBera
     >
       {mitAuswahl && (
         <div className="mb-4 grid gap-4 sm:grid-cols-2">
-          <div>
-            <label className={label} htmlFor={`${id}-paket`}>
-              Badpaket
-            </label>
-            <select className={`${feld} border-[#aebccb]`} id={`${id}-paket`} onChange={(e) => setze({ paket: e.target.value as PaketId | "" })} value={projekt.paket}>
-              <option value="">Noch offen</option>
-              {PAKETE.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <label className={label} htmlFor={`${id}-groesse`}>
-              Größe
-            </label>
-            <select className={`${feld} border-[#aebccb]`} id={`${id}-groesse`} onChange={(e) => setze({ groesse: e.target.value })} value={projekt.groesse || "Noch nicht bekannt"}>
-              {GROESSEN.slice()
-                .sort((a, b) => (a === "Noch nicht bekannt" ? -1 : b === "Noch nicht bekannt" ? 1 : 0))
-                .map((g) => (
-                  <option key={g} value={g}>
-                    {g}
-                  </option>
-                ))}
-            </select>
-          </div>
+          <Auswahlfeld
+            label="Badpaket"
+            onWert={(w) => setze({ paket: w as PaketId | "" })}
+            optionen={[{ wert: "", label: "Noch offen" }, ...PAKETE.map((p) => ({ wert: p.id, label: p.name }))]}
+            wert={projekt.paket}
+          />
+          <Auswahlfeld
+            label="Größe"
+            onWert={(w) => setze({ groesse: w })}
+            optionen={GROESSEN.slice()
+              .sort((a, b) => (a === "Noch nicht bekannt" ? -1 : b === "Noch nicht bekannt" ? 1 : 0))
+              .map((g) => ({ wert: g, label: g }))}
+            wert={projekt.groesse || "Noch nicht bekannt"}
+          />
         </div>
       )}
 

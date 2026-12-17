@@ -2,6 +2,7 @@
 
 import { useId, useState } from "react";
 
+import { Auswahlfeld } from "@/components/Auswahlfeld";
 import { useStand, vorschlaege, type Bildfeld, type Kundenfoto } from "@/components/Badberatung";
 import { Haken, KONTUR, Pfeil, TUERKIS } from "@/components/Teile";
 import { KI_HINWEIS } from "@/lib/inhalt";
@@ -203,16 +204,16 @@ export function Raumcheck() {
           </div>
 
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
-            <div>
-              <label className="mb-1 block text-sm font-semibold" htmlFor={`${id}-tuer`}>
-                Badtür (optional)
-              </label>
-              <select className={`${feld} border-[#aebccb]`} id={`${id}-tuer`} onChange={(e) => setzeRaum({ tuer: e.target.value as Raum["tuer"] })} value={raum.tuer}>
-                <option value="">Weiß ich nicht</option>
-                <option value="innen">Öffnet nach innen</option>
-                <option value="aussen">Öffnet nach außen</option>
-              </select>
-            </div>
+            <Auswahlfeld
+              label="Badtür (optional)"
+              onWert={(w) => setzeRaum({ tuer: w as Raum["tuer"] })}
+              optionen={[
+                { wert: "", label: "Weiß ich nicht" },
+                { wert: "innen", label: "Öffnet nach innen" },
+                { wert: "aussen", label: "Öffnet nach außen" },
+              ]}
+              wert={raum.tuer}
+            />
             <label className="flex min-h-12 items-center gap-3 self-end">
               <input
                 checked={raum.rechteckig === "nein"}
