@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 
+import { useWischen } from "@/components/MausZiehen";
 import { Foto } from "@/components/Teile";
 import { HEROSZENEN } from "@/lib/inhalt";
 
@@ -29,6 +30,10 @@ export function Heropraesentation() {
 
   const amEnde = szene === LETZTE;
   const spielt = laeuft && !amEnde;
+  const zug = useWischen((um) => {
+    setLaeuft(false);
+    setSzene(Math.min(LETZTE, Math.max(0, szene + um)));
+  });
 
   useEffect(() => {
     if (!spielt) return;
@@ -37,7 +42,7 @@ export function Heropraesentation() {
   }, [spielt, szene]);
 
   return (
-    <figure aria-label="Vom alten zum neuen Bad in fünf Bildern" className="relative aspect-[4/3] overflow-hidden rounded-karte lg:aspect-[4/5]">
+    <figure aria-label="Vom alten zum neuen Bad in fünf Bildern" className="relative aspect-[4/3] overflow-hidden rounded-karte lg:aspect-[4/5]" {...zug}>
       {HEROSZENEN.map((s, i) => (
         <div aria-hidden={i !== szene} className="bs-bild absolute inset-0" data-aktiv={i === szene} key={s.bild.src}>
           <Foto bild={s.bild} sizes="(min-width: 1024px) 560px, 100vw" zuerst={i === 0} />

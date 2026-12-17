@@ -207,3 +207,30 @@ details > summary::-webkit-details-marker {
     animation: none;
   }
 }
+
+/* Karussells: mit der Maus ziehen (components/MausZiehen.tsx). Ein Zug
+   drückt einmal den Pfeil; scroll-snap-stop hält auch den Finger am nächsten
+   Slide an. */
+.snap-mandatory > * {
+  scroll-snap-stop: always;
+}
+
+[data-ziehbar],
+[data-wischbar] {
+  cursor: grab;
+}
+
+[data-wischbar] {
+  user-select: none;
+}
+
+[data-wischbar] [data-nicht-ziehen] {
+  cursor: auto;
+  user-select: text;
+}
+
+[data-zieht],
+[data-zieht] * {
+  cursor: grabbing !important;
+  user-select: none;
+}
